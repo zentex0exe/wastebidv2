@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Home, ShoppingBag, PlusSquare, User,
   Bell, Box, Wallet, AlertCircle, Trophy,
-  ArrowDownRight, CheckCircle2
+  ArrowDownRight, CheckCircle2, Gavel
 } from "lucide-react";
 import { supabase } from '@/lib/supabase'; //
 import { ThemeToggle } from "./ThemeToggle";
@@ -117,6 +117,7 @@ export default function Navbar() {
     { name: "Home", href: "/", icon: <Home className="w-4 h-4" /> },
     { name: "Market", href: "/marketplace", icon: <ShoppingBag className="w-4 h-4" /> },
     ...(currentUser?.role === 'owner' ? [{ name: "Sell", href: "/listings/create", icon: <PlusSquare className="w-4 h-4" /> }] : []),
+    ...(currentUser?.role === 'bidder' ? [{ name: "My Bids", href: "/dashboard/my_bid", icon: <Gavel className="w-4 h-4" /> }] : []),
     { name: "Dashboard", href: "/dashboard", icon: <User className="w-4 h-4" /> },
   ];
 

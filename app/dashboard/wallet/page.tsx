@@ -29,10 +29,25 @@ export default function WalletPage() {
         }
     }, []);
 
-    const fetchData = async (uid: string) => {
-        const { data: w } = await supabase.from('wallets').select('*').eq('user_id', uid).single();
+    const fetchData = async (uid: string | number) => {
+        const numericId = Number(uid);
+
+        // ดึง Wallet — ถ้าไม่เจอให้สร้างใหม่อัตโนมัติ
+        let { data: w } = await supabase.from('wallets').select('*').eq('user_id', numericId).single();
+
+        if (!w) {
+            // ยังไม่มี wallet → สร้างให้ใหม่อัตโนมัติ
+            const { data: created } = await supabase
+                .from('wallets')
+                .insert([{ user_id: numericId, balance: 0, held_balance: 0 }])
+                .select()
+                .single();
+            w = created;
+        }
+
         setWallet(w);
-        const { data: t } = await supabase.from('transactions').select('*').eq('user_id', uid).order('created_at', { ascending: false });
+
+        const { data: t } = await supabase.from('transactions').select('*').eq('user_id', numericId).order('created_at', { ascending: false });
         setTransactions(t || []);
     };
 
@@ -48,12 +63,13 @@ export default function WalletPage() {
         setLoading(true);
 
         try {
+            const userId = Number(user.id);
             const newBalance = showModal === 'deposit' ? wallet.balance + numAmount : wallet.balance - numAmount;
 
-            await supabase.from('wallets').update({ balance: newBalance }).eq('user_id', user.id);
+            await supabase.from('wallets').update({ balance: newBalance }).eq('user_id', userId);
 
             await supabase.from('transactions').insert([{
-                user_id: user.id,
+                user_id: userId,
                 type: showModal,
                 amount: showModal === 'deposit' ? numAmount : -numAmount,
                 description: showModal === 'deposit'
@@ -65,7 +81,7 @@ export default function WalletPage() {
             setShowModal(null);
             setAmount('');
             setBankInfo({ name: '', accNo: '' });
-            fetchData(user.id);
+            fetchData(userId);
 
         } catch (error) {
             console.error(error);

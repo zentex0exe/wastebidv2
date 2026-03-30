@@ -163,7 +163,7 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
     }
 
     const isAuctionActive = item?.status === 'open' && new Date(item.end_time).getTime() > currentTime.getTime();
-    const canBuyNow = item?.buy_it_now_price && item?.status === 'open' && Number(item.current_price) <= (Number(item.buy_it_now_price) * 0.95);
+    const canBuyNow = item?.buy_it_now_price && isAuctionActive && Number(item.current_price) <= (Number(item.buy_it_now_price) * 0.95);
 
     const getTimeLeft = () => {
         const diff = new Date(item.end_time).getTime() - currentTime.getTime();

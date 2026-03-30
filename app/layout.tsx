@@ -3,6 +3,7 @@ import { Inter, Kanit } from "next/font/google";
 import "./globals.css";
 import MinimalNavbar from "./components/Navbar"; 
 import { ThemeProvider } from "./components/ThemeProvider";
+import { Toaster } from "sonner";
 
 // 1. Setup Fonts
 const inter = Inter({
@@ -40,6 +41,7 @@ export default function RootLayout({
           <div className="flex-grow w-full transition-opacity duration-700">
             {children}
           </div>
+          <Toaster position="top-center" richColors />
         </ThemeProvider>
       </body>
     </html>

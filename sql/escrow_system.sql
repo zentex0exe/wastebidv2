@@ -1,12 +1,10 @@
+DROP FUNCTION IF EXISTS buy_now(INT, INT);
+DROP FUNCTION IF EXISTS place_bid(INT, INT, NUMERIC, INT);
+DROP FUNCTION IF EXISTS end_expired_auctions();
+
 -- ============================================================
 -- 🔄 UPDATE buy_now: เพิ่มระบบ Escrow เข้าไป
 -- ============================================================
--- เมื่อผู้ซื้อกด Buy It Now:
---   1. หักเงินจาก bidder wallet
---   2. ย้ายเงินเข้า held_balance (escrow) ของ owner
---   3. อัปเดต listing เป็น status='sold', payment_status='escrow'
--- ============================================================
-
 CREATE OR REPLACE FUNCTION buy_now(p_listing_id INT, p_user_id INT)
 RETURNS VOID AS $$
 DECLARE
@@ -43,7 +41,7 @@ BEGIN
     SET balance = balance - v_listing.buy_it_now_price
     WHERE user_id = p_user_id;
 
-    -- เพิ่มเข้า held_balance (escrow) ของ owner
+    -- เพิ่มเข้า held_balance (Escrow Balance) ของ owner
     UPDATE wallets
     SET held_balance = COALESCE(held_balance, 0) + v_listing.buy_it_now_price
     WHERE user_id = v_listing.owner_id;
@@ -53,7 +51,8 @@ BEGIN
     SET status = 'sold',
         current_price = v_listing.buy_it_now_price,
         current_bidder_id = p_user_id,
-        payment_status = 'escrow'
+        payment_status = 'escrow',
+        end_time = NOW() -- จบประมูลทันที
     WHERE id = p_listing_id;
 
     -- บันทึก transaction สำหรับ bidder
@@ -70,12 +69,13 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 
 -- ============================================================
--- 🔄 UPDATE place_bid: เพิ่มระบบ Escrow (ล็อกเงิน)
+-- 🔄 UPDATE place_bid: ระบบล็อคเงินประมูล (Bidder Escrow)
 -- ============================================================
 -- เมื่อวางประมูล:
---   1. หักเงินจาก bidder wallet เข้า held
---   2. คืนเงิน held ให้คนเก่า (ถ้ามี)
---   3. อัปเดต listing
+--   1. เช็คเงินในกระเป๋า (Balance)
+--   2. คืนเงิน "Escrow" ให้คนเก่า (ถ้ามีคนประมูลก่อนหน้า)
+--   3. ล็อคเงิน "Escrow" ของคนใหม่ (ตัวเอง)
+--   4. อัปเดตข้อมูลการประมูล
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION place_bid(
@@ -101,7 +101,7 @@ BEGIN
     IF p_bid_amount <= v_listing.current_price THEN RAISE EXCEPTION 'ราคาต้องสูงกว่าราคาปัจจุบัน'; END IF;
     IF p_bid_amount < v_listing.current_price + v_listing.min_increment THEN RAISE EXCEPTION 'ราคาต้องเพิ่มขั้นต่ำ'; END IF;
 
-    -- เช็คเงิน bidder
+    -- 1. เช็คเงินในกระเป๋า (Balance)
     SELECT balance INTO v_bidder_balance
     FROM wallets WHERE user_id = p_user_id;
 
@@ -109,19 +109,24 @@ BEGIN
         RAISE EXCEPTION 'ยอดเงินไม่เพียงพอสำหรับการประมูล';
     END IF;
 
-    -- จำคนเก่า
+    -- 2. คืนเงิน "Escrow" ให้คนเก่า (ถ้ามีคนประมูลก่อนหน้า)
     v_previous_bidder := v_listing.current_bidder_id;
     v_previous_price := v_listing.current_price;
-
-    -- คืนเงินคนเก่า (ถ้ามี และไม่ใช่ราคาตั้งต้น)
-    IF v_previous_bidder IS NOT NULL AND v_previous_bidder != p_user_id THEN
-        UPDATE wallets SET balance = balance + v_previous_price WHERE user_id = v_previous_bidder;
+    
+    IF v_previous_bidder IS NOT NULL THEN
+        UPDATE wallets 
+        SET held_balance = GREATEST(held_balance - v_previous_price, 0), -- ลด Escrow คนเก่า
+            balance = balance + v_previous_price -- คืนเข้า Balance คนเก่า
+        WHERE user_id = v_previous_bidder;
     END IF;
 
-    -- หักเงิน bidder ใหม่
-    UPDATE wallets SET balance = balance - p_bid_amount WHERE user_id = p_user_id;
+    -- 3. ล็อคเงิน "Escrow" ของคนใหม่ (ตัวเอง)
+    UPDATE wallets 
+    SET balance = balance - p_bid_amount, -- หักจากกระเป๋า
+        held_balance = COALESCE(held_balance, 0) + p_bid_amount -- เข้า Escrow ตัวเอง
+    WHERE user_id = p_user_id;
 
-    -- อัปเดต listing
+    -- 4. อัปเดตข้อมูลการประมูล
     UPDATE waste_listings
     SET current_price = p_bid_amount,
         current_bidder_id = p_user_id,
@@ -129,8 +134,8 @@ BEGIN
     WHERE id = p_listing_id;
 
     -- บันทึก bid log
-    INSERT INTO bid_logs (listing_id, user_id, amount)
-    VALUES (p_listing_id, p_user_id, p_bid_amount);
+    INSERT INTO bid_logs (listing_id, user_id, amount, action)
+    VALUES (p_listing_id, p_user_id, p_bid_amount, 'bid');
 
     -- บันทึก bids table
     INSERT INTO bids (listing_id, user_id, bid_amount)
@@ -141,12 +146,11 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 
 -- ============================================================
--- ⏰ end_auction: เมื่อประมูลหมดเวลา
+-- ⏰ end_expired_auctions: ย้ายเงินจาก Bidder ไปหา Owner เมื่อจบ
 -- ============================================================
--- ให้รันเป็น Cron job หรือ Edge Function:
 -- เช็คทุก listing ที่ end_time < now() AND status = 'open'
---   → ถ้ามีคนประมูล: status='sold', payment_status='escrow', 
---     ย้ายเงินเข้า held_balance ของ owner
+--   → ถ้ามีคนประมูล: status='sold', payment_status='escrow'
+--     ย้ายเงินจาก held_balance ผู้ชนะ ไปหา held_balance ของ owner
 --   → ถ้าไม่มีคนประมูล: status='expired'
 -- ============================================================
 
@@ -160,15 +164,20 @@ BEGIN
         WHERE status = 'open' AND end_time < NOW()
     LOOP
         IF v_listing.current_bidder_id IS NOT NULL THEN
-            -- มีผู้ชนะ → ย้ายเข้า escrow
+            -- 1. ย้ายเงินจาก Escrow (Held) ของผู้ชนะออก
+            UPDATE wallets 
+            SET held_balance = GREATEST(held_balance - v_listing.current_price, 0)
+            WHERE user_id = v_listing.current_bidder_id;
+
+            -- 2. ย้ายเงินเข้า Escrow (Held) ของเจ้าของขยะ (Owner)
+            UPDATE wallets 
+            SET held_balance = COALESCE(held_balance, 0) + v_listing.current_price
+            WHERE user_id = v_listing.owner_id;
+
+            -- 3. อัปเดตสถานะ Listing
             UPDATE waste_listings
             SET status = 'sold', payment_status = 'escrow'
             WHERE id = v_listing.id;
-
-            -- เพิ่ม held_balance ให้ owner
-            UPDATE wallets
-            SET held_balance = COALESCE(held_balance, 0) + v_listing.current_price
-            WHERE user_id = v_listing.owner_id;
         ELSE
             -- ไม่มีคนประมูล → หมดอายุ
             UPDATE waste_listings

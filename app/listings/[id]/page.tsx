@@ -64,6 +64,8 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
 
     // 🔥 ฟังก์ชันซื้อขาด (Buy It Now) พร้อมระบบแจ้งเตือน 3 ทิศทาง
     const handleBuyNow = async () => {
+        if (!currentUser) return alert("Please login to buy items");
+        if (currentUser.role !== 'bidder') return alert("Only Bidder accounts can buy items");
         if (!window.confirm("Confirm Buy It Now?")) return;
         
         const previousBidderId = item?.current_bidder_id;
@@ -107,6 +109,8 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
     };
 
    const handlePlaceBid = async () => {
+        if (!currentUser) return alert("Please login to place bids");
+        if (currentUser.role !== 'bidder') return alert("Only Bidder accounts can participate in auctions");
         if (bidAmount <= item.current_price) return alert("Bid must be higher than current price");
         setBidding(true);
         
@@ -163,7 +167,8 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
     }
 
     const isAuctionActive = item?.status === 'open' && new Date(item.end_time).getTime() > currentTime.getTime();
-    const canBuyNow = item?.buy_it_now_price && isAuctionActive && Number(item.current_price) <= (Number(item.buy_it_now_price) * 0.95);
+    const isBidder = currentUser?.role === 'bidder';
+    const canBuyNow = item?.buy_it_now_price && isAuctionActive && isBidder && currentUser?.id !== item?.owner_id && Number(item.current_price) < Number(item.buy_it_now_price);
 
     const getTimeLeft = () => {
         const diff = new Date(item.end_time).getTime() - currentTime.getTime();
@@ -257,7 +262,7 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
                                     </div>
                                 </div>
 
-                                {isAuctionActive && currentUser?.id !== item?.owner_id ? (
+                                {isAuctionActive && isBidder && currentUser?.id !== item?.owner_id ? (
                                     <div className="space-y-6">
                                         <div className="flex items-center justify-between bg-white/5 border border-white/10 p-2 rounded-full">
                                             <button onClick={() => setBidAmount(prev => Math.max(item.current_price + item.min_increment, prev - item.min_increment))} className="w-14 h-14 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white"><Minus size={20} /></button>

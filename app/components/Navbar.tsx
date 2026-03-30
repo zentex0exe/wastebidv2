@@ -9,7 +9,7 @@ import {
   Bell, Box, Wallet, AlertCircle, Trophy,
   ArrowDownRight, CheckCircle2, Gavel
 } from "lucide-react";
-import { supabase } from '@/lib/supabase'; //
+import { supabase } from '@/lib/supabase';
 import { ThemeToggle } from "./ThemeToggle";
 
 export default function Navbar() {
@@ -30,7 +30,6 @@ export default function Navbar() {
         const user = JSON.parse(savedUser);
         setCurrentUser(user);
 
-        // ดึงยอดเงินจาก DB
         const { data, error } = await supabase.from('wallets').select('balance').eq('user_id', user.id).single();
         if (data && !error) {
           setWalletBalance(data.balance);
@@ -38,14 +37,11 @@ export default function Navbar() {
           setWalletBalance(0);
         }
 
-        // ดึงแจ้งเตือนจาก DB
         fetchNotifications(user.id);
       }
     };
 
     loadUserData();
-
-    // ฟัง Event เมื่อมีการอัปเดตข้อมูล User (เช่น เปลี่ยนรูป)
     window.addEventListener('userUpdated', loadUserData);
 
     const savedUser = localStorage.getItem('wastebid_user');
@@ -54,21 +50,17 @@ export default function Navbar() {
 
     if (savedUser) {
       const user = JSON.parse(savedUser);
-
-      // Real-time Update สำหรับยอดเงิน
       walletChannel = supabase.channel('wallet_nav_updates')
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'wallets', filter: `user_id=eq.${user.id}` }, (payload) => {
           setWalletBalance(payload.new.balance);
         }).subscribe();
 
-      // Real-time Update สำหรับแจ้งเตือน
       notiChannel = supabase.channel('noti_nav_updates')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, () => {
           fetchNotifications(user.id);
         }).subscribe();
     }
 
-    // ปิด Dropdown เมื่อคลิกข้างนอก
     const handleClickOutside = (event: MouseEvent) => {
       if (notiRef.current && !notiRef.current.contains(event.target as Node)) {
         setIsNotiOpen(false);
@@ -84,16 +76,13 @@ export default function Navbar() {
     };
   }, []);
 
-  // ในไฟล์ Navbar.tsx
   const fetchNotifications = async (userId: any) => {
-    const cleanId = Number(userId); // 🔥 ต้องแปลงเป็น Number เสมอ!
-    
+    const cleanId = Number(userId);
     if (!cleanId) return;
-
     const { data, error } = await supabase
       .from('notifications')
       .select('*')
-      .eq('user_id', cleanId) // ดึงเฉพาะแจ้งเตือนที่มี user_id ตรงกับเรา
+      .eq('user_id', cleanId)
       .order('created_at', { ascending: false });
 
     if (data) {
@@ -101,7 +90,7 @@ export default function Navbar() {
       setUnreadCount(data.filter(n => !n.is_read).length);
     }
   };
-  
+
   const markAllAsRead = async () => {
     if (!currentUser) return;
     await supabase.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id).eq('is_read', false);
@@ -114,17 +103,15 @@ export default function Navbar() {
   };
 
   const navItems = [
-    { name: "Home", href: "/", icon: <Home className="w-4 h-4" /> },
-    { name: "Market", href: "/marketplace", icon: <ShoppingBag className="w-4 h-4" /> },
-    ...(currentUser?.role === 'owner' ? [{ name: "Sell", href: "/listings/create", icon: <PlusSquare className="w-4 h-4" /> }] : []),
-    ...(currentUser?.role === 'bidder' ? [{ name: "My Bids", href: "/dashboard/my_bid", icon: <Gavel className="w-4 h-4" /> }] : []),
-    { name: "Dashboard", href: "/dashboard", icon: <User className="w-4 h-4" /> },
+    { name: "Home", href: "/", icon: <Home className="w-5 h-5" /> },
+    { name: "Market", href: "/marketplace", icon: <ShoppingBag className="w-5 h-5" /> },
+    ...(currentUser?.role === 'owner' ? [{ name: "Sell", href: "/listings/create", icon: <PlusSquare className="w-5 h-5" /> }] : []),
+    ...(currentUser?.role === 'bidder' ? [{ name: "My Bids", href: "/dashboard/my_bid", icon: <Gavel className="w-5 h-5" /> }] : []),
+    { name: "Dashboard", href: "/dashboard", icon: <User className="w-5 h-5" /> },
   ];
 
-  // Logic การแสดงผลรูปภาพโปรไฟล์
   const avatarImage = currentUser?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.username || 'wastebid'}`;
 
-  // Helper สำหรับจัดการสไตล์แจ้งเตือนตาม Type (ที่เราเพิ่มใน SQL)
   const getNotiStyle = (type: string) => {
     switch (type) {
       case 'outbid': return { icon: <AlertCircle className="text-rose-500 w-5 h-5" />, bg: 'bg-rose-50' };
@@ -139,83 +126,86 @@ export default function Navbar() {
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
-      className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] w-[95%] max-w-5xl"
+      // ขยาย max-width จาก 5xl เป็น 6xl และดันลงมาจากขอบนิดหน่อย
+      className="fixed top-8 left-1/2 -translate-x-1/2 z-[100] w-[95%] max-w-6xl"
     >
-      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/50 dark:border-slate-800 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-none rounded-full px-3 py-2.5 flex items-center justify-between relative">
+      {/* เพิ่ม padding แนวตั้ง py-3.5 และแนวนอน px-5 */}
+      <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl border border-slate-200/60 dark:border-slate-800 shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:shadow-none rounded-full px-5 py-3.5 flex items-center justify-between relative">
 
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 pl-3 group">
-          <div className="w-8 h-8 bg-slate-900 dark:bg-emerald-500 rounded-full flex items-center justify-center text-white dark:text-slate-900">
-            <Box className="w-4 h-4" />
+        {/* Logo - ขยายขนาด Icon และ Text */}
+        <Link href="/" className="flex items-center gap-3 pl-2 group">
+          <div className="w-10 h-10 bg-slate-900 dark:bg-emerald-500 rounded-full flex items-center justify-center text-white dark:text-slate-900 shadow-lg">
+            <Box className="w-5 h-5" />
           </div>
-          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white hidden sm:block">
+          <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white hidden sm:block">
             WasteBid.
           </span>
         </Link>
 
-        {/* Desktop Menu (Center) */}
-        <div className="hidden md:flex items-center gap-1">
+        {/* Desktop Menu - ขยาย Font เป็น text-base และ Padding ปุ่ม */}
+        <div className="hidden md:flex items-center gap-2">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative px-4 py-2 text-sm font-medium transition-colors rounded-full flex items-center gap-2 z-10 ${isActive ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                  }`}
+                className={`relative px-5 py-2.5 text-base font-semibold transition-all rounded-full flex items-center gap-2.5 z-10 ${
+                  isActive ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                }`}
               >
                 {isActive && (
                   <motion.div layoutId="navbar-active" className="absolute inset-0 bg-slate-100 dark:bg-slate-800 rounded-full -z-10" transition={{ duration: 0.3 }} />
                 )}
-                <span className="relative z-10 flex items-center gap-1.5">{item.icon} {item.name}</span>
+                <span className="relative z-10 flex items-center gap-2">{item.icon} {item.name}</span>
               </Link>
             );
           })}
         </div>
 
-        {/* Right Actions: Wallet, Noti, Profile */}
-        <div className="flex items-center gap-3 pr-1" ref={notiRef}>
+        {/* Right Actions - ขยายขนาดปุ่มต่างๆ */}
+        <div className="flex items-center gap-4 pr-1" ref={notiRef}>
 
-          {/* Wallet Balance Display */}
+          {/* Wallet - ขยาย Padding และขนาดตัวอักษร */}
           {walletBalance !== null && (
-            <Link href="/dashboard/wallet" className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-              <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">฿{walletBalance.toLocaleString()}</span>
+            <Link href="/dashboard/wallet" className="flex items-center gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-all shadow-sm">
+              <Wallet className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <span className="text-base font-bold text-slate-900 dark:text-white tabular-nums">฿{walletBalance.toLocaleString()}</span>
             </Link>
           )}
 
-          <div className="w-px h-5 bg-slate-200 dark:bg-slate-700"></div>
+          <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1"></div>
 
-          {/* Notification Bell */}
+          {/* Notification Bell - ขยายขนาดปุ่ม */}
           <button
             onClick={() => setIsNotiOpen(!isNotiOpen)}
-            className={`w-9 h-9 flex items-center justify-center rounded-full transition-colors relative ${isNotiOpen ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
+            className={`w-11 h-11 flex items-center justify-center rounded-full transition-all relative ${isNotiOpen ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
           >
-            <Bell className="w-4 h-4" />
+            <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full border-2 border-white animate-pulse"></span>
+              <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></span>
             )}
           </button>
 
-          {/* Notification Dropdown */}
+          {/* Notification Dropdown (คงเดิมแต่ปรับตำแหน่งนิดหน่อย) */}
           <AnimatePresence>
             {isNotiOpen && (
               <motion.div
-                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                initial={{ opacity: 0, y: 15, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.98 }}
+                exit={{ opacity: 0, y: 15, scale: 0.95 }}
                 transition={{ duration: 0.2 }}
-                className="absolute right-0 top-16 w-[340px] sm:w-[380px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl rounded-[32px] overflow-hidden z-50 flex flex-col"
+                className="absolute right-0 top-20 w-[360px] sm:w-[400px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl rounded-[32px] overflow-hidden z-50 flex flex-col"
               >
-                <div className="px-6 py-5 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Notifications</h3>
+                <div className="px-7 py-6 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">Notifications</h3>
                   {unreadCount > 0 && (
-                    <button onClick={markAllAsRead} className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest hover:text-emerald-700">
+                    <button onClick={markAllAsRead} className="text-[11px] font-bold text-emerald-600 uppercase tracking-widest hover:text-emerald-700">
                       Mark all read
                     </button>
                   )}
                 </div>
-
+                {/* ... (ส่วนแสดงผล Notification ภายในเหมือนเดิม) */}
                 <div className="max-h-[400px] overflow-y-auto no-scrollbar">
                   {notifications.length > 0 ? notifications.map((noti) => {
                     const style = getNotiStyle(noti.type);
@@ -223,12 +213,12 @@ export default function Navbar() {
                       <div
                         key={noti.id}
                         onClick={() => { if (!noti.is_read) markAsRead(noti.id); }}
-                        className={`px-6 py-4 flex gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer border-b border-slate-50 dark:border-slate-800 last:border-0 relative ${!noti.is_read ? 'bg-slate-50/50 dark:bg-slate-800/30' : 'bg-white dark:bg-slate-900'}`}
+                        className={`px-7 py-5 flex gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer border-b border-slate-50 dark:border-slate-800 last:border-0 relative ${!noti.is_read ? 'bg-slate-50/50 dark:bg-slate-800/30' : 'bg-white dark:bg-slate-900'}`}
                       >
                         {!noti.is_read && (
-                          <div className="absolute left-2 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <div className="absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-emerald-500" />
                         )}
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${style.bg} dark:bg-slate-800`}>
+                        <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${style.bg} dark:bg-slate-800`}>
                           {style.icon}
                         </div>
                         <div className="flex-1 pr-2">
@@ -238,13 +228,12 @@ export default function Navbar() {
                       </div>
                     )
                   }) : (
-                    <div className="py-12 text-center text-slate-400">
+                    <div className="py-14 text-center text-slate-400">
                       <p className="text-xs font-bold uppercase tracking-widest">No notifications</p>
                     </div>
                   )}
                 </div>
-
-                <div className="p-4 bg-slate-50 border-t border-slate-100 dark:bg-slate-800 dark:border-slate-700 text-center">
+                <div className="p-5 bg-slate-50 border-t border-slate-100 dark:bg-slate-800 dark:border-slate-700 text-center">
                   <Link href="/dashboard" onClick={() => setIsNotiOpen(false)} className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest hover:text-slate-900 dark:hover:text-white transition-colors">
                     View All
                   </Link>
@@ -253,13 +242,13 @@ export default function Navbar() {
             )}
           </AnimatePresence>
 
-          {/* Dark Mode Toggle */}
-          <div className="hidden sm:block">
+          {/* Dark Mode Toggle - ขยายขนาดถ้าจำเป็น (ขึ้นอยู่กับไฟล์ ThemeToggle) */}
+          <div className="hidden sm:block scale-110">
             <ThemeToggle />
           </div>
 
-          {/* User Profile Avatar */}
-          <Link href={currentUser ? "/dashboard/profile" : "/auth/login"} className="w-9 h-9 rounded-full overflow-hidden border border-slate-200 hover:border-slate-400 transition-all bg-slate-50">
+          {/* User Profile Avatar - ขยายจาก w-9 เป็น w-10 */}
+          <Link href={currentUser ? "/dashboard/profile" : "/auth/login"} className="w-10 h-10 rounded-full overflow-hidden border-2 border-slate-200 hover:border-emerald-500 transition-all bg-slate-50 shadow-sm">
             <img src={avatarImage} alt="Profile" className="w-full h-full object-cover" />
           </Link>
         </div>

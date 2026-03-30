@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --wb-forest: #2f3e36;
+  --wb-forest-mid: #3a4a43;
+  --wb-sage: #748d83;
+  --wb-sage-soft: #8ea396;
+  --wb-mist: #f4f6f4;
+  --wb-cream: #fafaf8;
+  --wb-white: #fdfdfc;
+  --background: var(--wb-cream);
+  --foreground: var(--wb-forest-mid);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--wb-sage) 28%, transparent);
+  color: var(--wb-forest);
+}
+
+/* Subtle grid for hero sections */
+.wb-grid-dots {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--wb-sage) 22%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+}
+
+@keyframes wb-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.wb-shimmer-skeleton {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--wb-mist) 85%, var(--wb-sage)),
+    var(--wb-cream),
+    color-mix(in srgb, var(--wb-mist) 85%, var(--wb-sage))
+  );
+  background-size: 200% 100%;
+  animation: wb-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Focus ring for interactive controls (minimal, token-only) */
+.wb-focus {
+  outline: none;
+}
+.wb-focus:focus-visible {
+  box-shadow: 0 0 0 2px var(--wb-white), 0 0 0 4px color-mix(in srgb, var(--wb-sage) 55%, transparent);
+}

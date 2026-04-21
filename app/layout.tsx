@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Inter, Kanit } from "next/font/google"; 
+import { Inter, Kanit } from "next/font/google";
 import "./globals.css";
-import MinimalNavbar from "./components/Navbar"; 
+import MinimalNavbar from "./components/Navbar";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { Toaster } from "sonner";
 import { ModalProvider } from "./components/providers/ModalProvider";
@@ -20,8 +20,8 @@ const kanit = Kanit({
 
 // 2. SEO Metadata
 export const metadata: Metadata = {
-  title: "WasteBid - เปลี่ยนขยะเป็นทุน",
-  description: "แพลตฟอร์มประมูลวัสดุรีไซเคิลและขยะเพื่ออนาคตที่ยั่งยืน",
+  title: "WasteBid",
+  description: "",
 };
 
 export default function RootLayout({
@@ -39,7 +39,7 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark" disableTransitionOnChange>
           <ModalProvider>
             <MinimalNavbar />
-    
+
             <div className="flex-grow w-full transition-opacity duration-700">
               {children}
             </div>

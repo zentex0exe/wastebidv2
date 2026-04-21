@@ -1,9 +1,9 @@
 "use client";
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { 
-    PackageCheck, ChevronRight, Loader2, ArrowLeft, 
-    Info, Gavel, ShoppingBag, Sparkles, CheckCircle2, XCircle 
+import {
+    PackageCheck, ChevronRight, Loader2, ArrowLeft,
+    Info, Gavel, ShoppingBag, Sparkles, CheckCircle2, XCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,7 +19,7 @@ export default function MyBidPage() {
 
     const fetchBids = useCallback(async (uid: number) => {
         setLoading(true);
-        
+
         const { data: bidData } = await supabase
             .from('bids')
             .select('*, waste_listings(*)')
@@ -73,7 +73,7 @@ export default function MyBidPage() {
             message: "ยืนยันการรับสินค้า? ระบบจะทำการโอนเงินให้กับผู้ขาย",
             confirmText: "ยืนยันรับสินค้า",
             onConfirm: async () => {
-                const { error } = await supabase.rpc('confirm_receipt', { 
+                const { error } = await supabase.rpc('confirm_receipt', {
                     arg_listing_id: listingId
                 });
 
@@ -94,7 +94,7 @@ export default function MyBidPage() {
             confirmText: "ยกเลิกคำสั่งซื้อ",
             type: 'error',
             onConfirm: async () => {
-                const { error } = await supabase.rpc('cancel_escrow', { 
+                const { error } = await supabase.rpc('cancel_escrow', {
                     arg_listing_id: listingId
                 });
 
@@ -116,17 +116,13 @@ export default function MyBidPage() {
     );
 
     return (
-        <div className="bg-[#FAFAFA] dark:bg-slate-950 min-h-screen font-sans pb-32 pt-32 px-6 transition-colors duration-500">
+        <div className="bg-[#FAFAFA] dark:bg-slate-950 min-h-screen pt-42 pb-60 px-6 md:px-12 transition-colors duration-500">
             <main className="max-w-4xl mx-auto">
-                
+
                 <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
                     <div className="space-y-4">
-                        <Button variant="ghost" asChild leftIcon={<ArrowLeft size={16} />}>
-                            <Link href="/dashboard">Dashboard</Link>
-                        </Button>
                         <div className="flex items-center gap-3">
-                            <ShoppingBag className="text-emerald-600 dark:text-emerald-400" size={32} />
-                            <h1 className="text-6xl font-black text-slate-900 dark:text-white tracking-tighter">MY <span className="text-slate-300 dark:text-slate-700">BIDS</span></h1>
+                            <h1 className="text-6xl font-black text-slate-900 dark:text-white tracking-tighter uppercase">MY <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-500">Orders</span></h1>
                         </div>
                     </div>
                 </header>
@@ -149,7 +145,7 @@ export default function MyBidPage() {
                 <div className="space-y-4">
                     <AnimatePresence mode='popLayout'>
                         {bids.length > 0 ? bids.map((b, idx) => (
-                            <motion.div 
+                            <motion.div
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: idx * 0.05 }}
@@ -169,15 +165,14 @@ export default function MyBidPage() {
 
                                     <div className="flex-1 text-center md:text-left">
                                         <div className="flex flex-col md:flex-row md:items-center gap-2 mb-2">
-                                            <span className={`text-[8px] font-black uppercase px-3 py-1 rounded-full tracking-widest ${
-                                                b.waste_listings.payment_status === 'refunded'
+                                            <span className={`text-[8px] font-black uppercase px-3 py-1 rounded-full tracking-widest ${b.waste_listings.payment_status === 'refunded'
                                                 ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400'
                                                 : b.waste_listings.payment_status === 'completed'
-                                                ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400'
-                                                : b.waste_listings.status === 'sold' 
-                                                ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400' 
-                                                : 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400'
-                                            }`}>
+                                                    ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400'
+                                                    : b.waste_listings.status === 'sold'
+                                                        ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400'
+                                                        : 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400'
+                                                }`}>
                                                 {b.waste_listings.payment_status === 'refunded' ? 'Cancelled / Refunded' : b.waste_listings.payment_status === 'completed' ? 'Completed' : b.waste_listings.status === 'sold' ? 'Won / Awaiting Confirm' : 'Active Bid'}
                                             </span>
                                             <h3 className="font-black text-slate-900 dark:text-white text-xl tracking-tight leading-none truncate">
@@ -194,17 +189,17 @@ export default function MyBidPage() {
                                     <div className="flex items-center gap-4 w-full md:w-auto">
                                         {b.waste_listings.payment_status === 'escrow' && b.waste_listings.current_bidder_id === user?.id ? (
                                             <div className="flex flex-col gap-2 flex-1 md:flex-none">
-                                                <Button 
-                                                    variant="emerald" 
-                                                    size="md" 
+                                                <Button
+                                                    variant="emerald"
+                                                    size="md"
                                                     onClick={() => handleConfirm(b.waste_listings.id)}
                                                     leftIcon={<PackageCheck size={16} />}
                                                 >
                                                     Confirm Receipt
                                                 </Button>
-                                                <Button 
-                                                    variant="danger" 
-                                                    size="sm" 
+                                                <Button
+                                                    variant="danger"
+                                                    size="sm"
                                                     className="w-full text-[10px] py-2 bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white"
                                                     onClick={() => handleCancelOrder(b.waste_listings.id)}
                                                     leftIcon={<XCircle size={12} />}
@@ -213,13 +208,12 @@ export default function MyBidPage() {
                                                 </Button>
                                             </div>
                                         ) : (
-                                            <div className={`flex-1 md:flex-none px-6 py-4 text-[9px] font-black rounded-2xl uppercase tracking-widest text-center ${
-                                                b.waste_listings.payment_status === 'refunded'
+                                            <div className={`flex-1 md:flex-none px-6 py-4 text-[9px] font-black rounded-2xl uppercase tracking-widest text-center ${b.waste_listings.payment_status === 'refunded'
                                                 ? 'bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400'
-                                                : b.waste_listings.payment_status === 'completed' 
-                                                ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400' 
-                                                : 'bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-500'
-                                            }`}>
+                                                : b.waste_listings.payment_status === 'completed'
+                                                    ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400'
+                                                    : 'bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-500'
+                                                }`}>
                                                 {b.waste_listings.payment_status === 'refunded' ? '❌ Cancelled' : b.waste_listings.payment_status === 'completed' ? '✅ Success' : 'Pending'}
                                             </div>
                                         )}

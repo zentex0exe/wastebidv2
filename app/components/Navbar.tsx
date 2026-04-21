@@ -113,7 +113,7 @@ export default function Navbar() {
     { name: "Home", href: "/", icon: <Home className="w-5 h-5" /> },
     { name: "Market", href: "/marketplace", icon: <ShoppingBag className="w-5 h-5" /> },
     ...(currentUser?.role === 'owner' ? [{ name: "Sell", href: "/listings/create", icon: <PlusSquare className="w-5 h-5" /> }] : []),
-    ...(currentUser?.role === 'bidder' ? [{ name: "My Bids", href: "/dashboard/my_bid", icon: <Gavel className="w-5 h-5" /> }] : []),
+    ...(currentUser?.role === 'bidder' ? [{ name: "My Orders", href: "/dashboard/my_bid", icon: <ShoppingBag className="w-5 h-5" /> }] : []),
     { name: "Dashboard", href: "/dashboard", icon: <User className="w-5 h-5" /> },
   ];
 
@@ -134,23 +134,20 @@ export default function Navbar() {
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
       // ขยาย max-width จาก 5xl เป็น 6xl และดันลงมาจากขอบนิดหน่อย
-      className="fixed top-8 left-1/2 -translate-x-1/2 z-[100] w-[95%] max-w-6xl"
+      className="fixed top-10 left-1/2 -translate-x-1/2 z-[100] w-[95%] max-w-7xl"
     >
-      {/* เพิ่ม padding แนวตั้ง py-3.5 และแนวนอน px-5 */}
-      <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl border border-slate-200/60 dark:border-slate-800 shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:shadow-none rounded-full px-5 py-3.5 flex items-center justify-between relative">
+      {/* เพิ่ม padding แนวตั้ง py-4 และแนวนอน px-8 */}
+      <div className="bg-white/90 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/60 dark:border-slate-800 shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-none rounded-full px-8 py-4 flex items-center justify-between relative">
 
         {/* Logo - ขยายขนาด Icon และ Text */}
         <Link href="/" className="flex items-center gap-3 pl-2 group">
-          <div className="w-10 h-10 bg-slate-900 dark:bg-emerald-500 rounded-full flex items-center justify-center text-white dark:text-slate-900 shadow-lg">
-            <Box className="w-5 h-5" />
-          </div>
-          <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white hidden sm:block">
+          <span className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white hidden sm:block">
             WasteBid.
           </span>
         </Link>
 
         {/* Desktop Menu */}
-        <div className="hidden md:flex items-center gap-1 lg:gap-2">
+        <div className="hidden md:flex items-center gap-2 lg:gap-4">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (

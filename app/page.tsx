@@ -66,22 +66,15 @@ export default function HomePage() {
         initial="hidden"
         animate="visible"
         variants={containerVariants}
-        className="relative pt-32 pb-20 px-6 md:px-12 max-w-7xl mx-auto z-10"
+        className="relative pt-56 pb-40 px-6 md:px-12 max-w-7xl mx-auto z-10"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
           {/* Left Side: Headlines & Text */}
-          <div className="md:col-span-8 flex flex-col items-start">
-            <motion.div
-              variants={itemVariants}
-              className="mb-6 flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-800/50 text-sm font-semibold text-emerald-700 dark:text-emerald-400 shadow-inner"
-            >
-              <Building2 className="w-4 h-4" />
-              <span>THE DIGITAL MARKETPLACE FOR SUSTAINABILITY</span>
-            </motion.div>
+          <div className="md:col-span-10 flex flex-col items-start">
 
             <motion.h1
               variants={itemVariants}
-              className="text-6xl md:text-8xl font-black tracking-tighter text-slate-950 dark:text-white mb-8 leading-[0.95]"
+              className="text-6xl md:text-7xl lg:text-8xl font-black tracking-tight text-slate-950 dark:text-white mb-12 leading-[1.1]"
             >
               Maximize Value. <br />
               <span className="text-emerald-600 dark:text-emerald-400">Eliminate</span> Waste.
@@ -89,7 +82,7 @@ export default function HomePage() {
 
             <motion.p
               variants={itemVariants}
-              className="text-xl md:text-2xl text-slate-600 dark:text-slate-400 mb-12 max-w-2xl font-normal leading-relaxed"
+              className="text-xl md:text-2xl text-slate-600 dark:text-slate-400 mb-20 max-w-3xl font-normal leading-relaxed"
             >
               WasteBid is the premier auction platform transforming industrial
               by-products into raw resources. Connect, bid, and trade with verified
@@ -98,38 +91,38 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* --- Dribbble-Style FLOATING ACTION BAR (Logic preserved) --- */}
+        {/* --- Dribbble-Style FLOATING ACTION BAR --- */}
         <motion.div
           variants={floatingBarVariants}
           whileHover="hover"
-          className="absolute left-1/2 -translate-x-1/2 bottom-[-40px] w-[90%] max-w-5xl bg-slate-950 dark:bg-slate-900 rounded-[32px] p-4 flex flex-col md:flex-row items-center gap-4 shadow-2xl shadow-slate-300 dark:shadow-emerald-500/20 border border-transparent dark:border-slate-800"
+          className="absolute left-1/2 -translate-x-1/2 bottom-0 w-[95%] max-w-6xl bg-slate-950 dark:bg-slate-900 rounded-[40px] p-6 flex flex-col md:flex-row items-center gap-6 shadow-2xl shadow-slate-300 dark:shadow-emerald-500/20 border border-slate-100 dark:border-slate-800"
         >
           {/* Visual Only: Icon & Text */}
-          <div className="flex items-center gap-4 text-white flex-1 px-4 border-b md:border-b-0 md:border-r border-slate-700 dark:border-slate-800 pb-4 md:pb-0 w-full md:w-auto">
-            <Search className="w-8 h-8 text-emerald-400" />
+          <div className="flex items-center gap-6 text-white flex-1 px-6 border-b md:border-b-0 md:border-r border-slate-700 dark:border-slate-800 pb-6 md:pb-0 w-full md:w-auto">
+            <Search className="w-10 h-10 text-emerald-400" />
             <div className="flex flex-col">
-              <span className="text-sm text-slate-400 font-medium">Search Materials</span>
-              <span className="text-lg font-semibold tracking-tight text-white">Metal, Plastic, Paper...</span>
+              <span className="text-xs text-slate-400 font-bold uppercase tracking-widest">Search Materials</span>
+              <span className="text-xl font-bold tracking-tight text-white mt-1">Metal, Plastic, Paper...</span>
             </div>
           </div>
 
           {/* Visual Only: Location Icon & Text */}
-          <div className="flex items-center gap-4 text-white flex-1 px-4 border-b md:border-b-0 md:border-r border-slate-700 dark:border-slate-800 pb-4 md:pb-0 w-full md:w-auto">
-            <MapPin className="w-8 h-8 text-emerald-400" />
+          <div className="flex items-center gap-6 text-white flex-1 px-6 border-b md:border-b-0 md:border-r border-slate-700 dark:border-slate-800 pb-6 md:pb-0 w-full md:w-auto">
+            <MapPin className="w-10 h-10 text-emerald-400" />
             <div className="flex flex-col">
-              <span className="text-sm text-slate-400 font-medium">Location</span>
-              <span className="text-lg font-semibold tracking-tight text-white">Global Listings</span>
+              <span className="text-xs text-slate-400 font-bold uppercase tracking-widest">Location</span>
+              <span className="text-xl font-bold tracking-tight text-white mt-1">Global Listings</span>
             </div>
           </div>
 
           {/* Actual LOGIC BUTTONS */}
-          <div className="flex items-center gap-3 w-full md:w-auto justify-center">
+          <div className="flex items-center gap-4 w-full md:w-auto justify-center px-4">
             <Link
               href="/marketplace"
-              className="px-8 py-5 bg-emerald-600 text-white rounded-2xl font-bold flex items-center gap-2 hover:bg-emerald-500 transition-colors group text-lg"
+              className="px-10 py-6 bg-emerald-600 text-white rounded-[24px] font-black flex items-center gap-3 hover:bg-emerald-500 transition-all hover:scale-[1.02] active:scale-[0.98] group text-xl shadow-xl shadow-emerald-600/20"
             >
               Explore Market
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
             </Link>
           </div>
         </motion.div>

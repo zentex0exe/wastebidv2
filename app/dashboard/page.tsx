@@ -43,14 +43,14 @@ export default function Dashboard() {
           <p className="text-slate-500 dark:text-slate-400 font-medium">Please sign in to view your dashboard.</p>
         </div>
         <Button asChild className="w-full">
-           <Link href="/auth/login">Sign In Now</Link>
+          <Link href="/auth/login">Sign In Now</Link>
         </Button>
       </Card>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] dark:bg-slate-950 font-sans pb-32 pt-32 transition-colors duration-500">
+    <div className="bg-[#FAFAFA] dark:bg-slate-950 min-h-screen font-sans pt-42 px-6 md:px-12 pb-40 transition-colors duration-500">
       <div className="relative z-10">
         {user.role === 'owner' ? <OwnerDashboardView user={user} /> : <BidderDashboardView user={user} />}
       </div>
@@ -85,14 +85,14 @@ function OwnerDashboardView({ user }: { user: any }) {
     return true;
   });
 
-  const displayItems = filteredItems.filter(i => 
-    i.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+  const displayItems = filteredItems.filter(i =>
+    i.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     i.location.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const totalRevenue = items.reduce((acc, curr) => {
     const isEnded = curr.status === 'closed' || curr.status === 'cancelled' || new Date(curr.end_time) <= new Date();
-    const hasWinner = curr.current_bidder_id != null; 
+    const hasWinner = curr.current_bidder_id != null;
     if (isEnded && hasWinner) return acc + Number(curr.current_price);
     return acc;
   }, 0);
@@ -104,9 +104,6 @@ function OwnerDashboardView({ user }: { user: any }) {
       <div className="mb-12 space-y-8">
         <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-widest border border-emerald-100 dark:border-emerald-900/50 mb-4">
-              <Activity size={14} /> <span>Seller Workspace</span>
-            </div>
             <h1 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tighter leading-tight">
               Hello, {user.username}
             </h1>
@@ -164,10 +161,10 @@ function OwnerDashboardView({ user }: { user: any }) {
           <TabBtn label="Completed" active={activeTab === 'ended'} onClick={() => setActiveTab('ended')} count={items.length - activeCount} />
         </div>
         <div className="w-full md:w-80">
-          <Input 
-            icon={<Search size={18} />} 
-            placeholder="Search your listings..." 
-            value={searchQuery} 
+          <Input
+            icon={<Search size={18} />}
+            placeholder="Search your listings..."
+            value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
@@ -218,13 +215,13 @@ function BidderDashboardView({ user }: { user: any }) {
       setFetching(true);
       const { data: logs } = await supabase.from('bid_logs').select('listing_id').eq('user_id', user.id);
       const ids = [...new Set((logs || []).map((r: any) => r.listing_id))];
-      
-      if (ids.length === 0) { 
-          setItems([]); 
-          setFetching(false); 
-          return; 
+
+      if (ids.length === 0) {
+        setItems([]);
+        setFetching(false);
+        return;
       }
-      
+
       const { data } = await supabase.from('waste_listings').select('*').in('id', ids).order('end_time', { ascending: false });
       setItems(data || []);
       setFetching(false);
@@ -239,8 +236,8 @@ function BidderDashboardView({ user }: { user: any }) {
     return true;
   });
 
-  const displayItems = searchQuery.trim() === '' ? filteredItems : filteredItems.filter((i) => 
-    i.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+  const displayItems = searchQuery.trim() === '' ? filteredItems : filteredItems.filter((i) =>
+    i.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     i.location.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -249,9 +246,6 @@ function BidderDashboardView({ user }: { user: any }) {
       <div className="mb-12 space-y-8">
         <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 text-[10px] font-bold uppercase tracking-widest border border-blue-100 dark:border-blue-900/50 mb-4">
-              <Package size={14} /> <span>Bidder Portal</span>
-            </div>
             <h1 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tighter leading-tight">
               Hello, {user.username}
             </h1>
@@ -302,10 +296,10 @@ function BidderDashboardView({ user }: { user: any }) {
           <TabBtn label="Ended" active={activeTab === 'ended'} onClick={() => setActiveTab('ended')} count={items.filter(i => i.status === 'closed' || i.status === 'sold' || i.status === 'cancelled' || new Date(i.end_time) <= new Date()).length} />
         </div>
         <div className="w-full md:w-80">
-          <Input 
-            icon={<Search size={18} />} 
-            placeholder="Search materials..." 
-            value={searchQuery} 
+          <Input
+            icon={<Search size={18} />}
+            placeholder="Search materials..."
+            value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>

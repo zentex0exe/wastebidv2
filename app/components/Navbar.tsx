@@ -7,10 +7,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Home, ShoppingBag, PlusSquare, User,
   Bell, Box, Wallet, AlertCircle, Trophy,
-  ArrowDownRight, CheckCircle2, Gavel
+  ArrowDownRight, CheckCircle2, Gavel, Trash2
 } from "lucide-react";
 import { supabase } from '@/lib/supabase';
-import { ThemeToggle } from "./ThemeToggle";
+import { formatDistanceToNow } from 'date-fns';
+import { th } from 'date-fns/locale';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -102,6 +103,12 @@ export default function Navbar() {
     fetchNotifications(currentUser.id);
   };
 
+  const deleteReadNotifications = async () => {
+    if (!currentUser) return;
+    await supabase.from('notifications').delete().eq('user_id', currentUser.id).eq('is_read', true);
+    fetchNotifications(currentUser.id);
+  };
+
   const navItems = [
     { name: "Home", href: "/", icon: <Home className="w-5 h-5" /> },
     { name: "Market", href: "/marketplace", icon: <ShoppingBag className="w-5 h-5" /> },
@@ -142,39 +149,28 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop Menu - ขยาย Font เป็น text-base และ Padding ปุ่ม */}
-        <div className="hidden md:flex items-center gap-2">
+        {/* Desktop Menu */}
+        <div className="hidden md:flex items-center gap-1 lg:gap-2">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative px-5 py-2.5 text-base font-semibold transition-all rounded-full flex items-center gap-2.5 z-10 ${
-                  isActive ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                }`}
+                className={`relative px-3 lg:px-5 py-2 lg:py-2.5 text-sm lg:text-base font-semibold transition-all rounded-full flex items-center gap-1.5 lg:gap-2.5 z-10 shrink-0 ${isActive ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                  }`}
               >
                 {isActive && (
                   <motion.div layoutId="navbar-active" className="absolute inset-0 bg-slate-100 dark:bg-slate-800 rounded-full -z-10" transition={{ duration: 0.3 }} />
                 )}
-                <span className="relative z-10 flex items-center gap-2">{item.icon} {item.name}</span>
+                <span className="relative z-10 flex items-center">{item.name}</span>
               </Link>
             );
           })}
         </div>
 
-        {/* Right Actions - ขยายขนาดปุ่มต่างๆ */}
-        <div className="flex items-center gap-4 pr-1" ref={notiRef}>
-
-          {/* Wallet - ขยาย Padding และขนาดตัวอักษร */}
-          {walletBalance !== null && (
-            <Link href="/dashboard/wallet" className="flex items-center gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-all shadow-sm">
-              <Wallet className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-base font-bold text-slate-900 dark:text-white tabular-nums">฿{walletBalance.toLocaleString()}</span>
-            </Link>
-          )}
-
-          <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1"></div>
+        {/* Right Actions */}
+        <div className="flex items-center gap-2 lg:gap-4 pr-1" ref={notiRef}>
 
           {/* Notification Bell - ขยายขนาดปุ่ม */}
           <button
@@ -187,7 +183,7 @@ export default function Navbar() {
             )}
           </button>
 
-          {/* Notification Dropdown (คงเดิมแต่ปรับตำแหน่งนิดหน่อย) */}
+          {/* Notification Dropdown */}
           <AnimatePresence>
             {isNotiOpen && (
               <motion.div
@@ -199,13 +195,19 @@ export default function Navbar() {
               >
                 <div className="px-7 py-6 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between">
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">Notifications</h3>
-                  {unreadCount > 0 && (
-                    <button onClick={markAllAsRead} className="text-[11px] font-bold text-emerald-600 uppercase tracking-widest hover:text-emerald-700">
-                      Mark all read
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {unreadCount > 0 && (
+                      <button onClick={markAllAsRead} className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest hover:bg-emerald-50 dark:hover:bg-emerald-900/30 px-2 py-1.5 rounded-lg transition-colors">
+                        อ่านทั้งหมด
+                      </button>
+                    )}
+                    {notifications.some(n => n.is_read) && (
+                      <button onClick={deleteReadNotifications} className="text-[10px] font-bold text-rose-500 dark:text-rose-400 uppercase tracking-widest hover:bg-rose-50 dark:hover:bg-rose-900/30 px-2 py-1.5 rounded-lg transition-colors flex items-center gap-1" title="ลบที่อ่านแล้ว">
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {/* ... (ส่วนแสดงผล Notification ภายในเหมือนเดิม) */}
                 <div className="max-h-[400px] overflow-y-auto no-scrollbar">
                   {notifications.length > 0 ? notifications.map((noti) => {
                     const style = getNotiStyle(noti.type);
@@ -213,17 +215,18 @@ export default function Navbar() {
                       <div
                         key={noti.id}
                         onClick={() => { if (!noti.is_read) markAsRead(noti.id); }}
-                        className={`px-7 py-5 flex gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer border-b border-slate-50 dark:border-slate-800 last:border-0 relative ${!noti.is_read ? 'bg-slate-50/50 dark:bg-slate-800/30' : 'bg-white dark:bg-slate-900'}`}
+                        className={`px-7 py-5 flex gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer border-b border-slate-50 dark:border-slate-800 last:border-0 relative ${!noti.is_read ? 'bg-slate-50/50 dark:bg-slate-800/30' : 'bg-white dark:bg-slate-900 opacity-70 hover:opacity-100'}`}
                       >
                         {!noti.is_read && (
-                          <div className="absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-emerald-500" />
+                          <div className="absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
                         )}
-                        <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${style.bg} dark:bg-slate-800`}>
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${style.bg} dark:bg-slate-800 shadow-sm border border-white/50 dark:border-slate-700`}>
                           {style.icon}
                         </div>
                         <div className="flex-1 pr-2">
-                          <p className={`text-sm font-bold ${noti.type === 'outbid' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>{noti.title || 'Notification'}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">{noti.message}</p>
+                          <p className={`text-sm font-extrabold tracking-tight ${noti.type === 'outbid' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>{noti.title || 'Notification'}</p>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2 mt-0.5">{noti.message}</p>
+                          <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-2 font-bold uppercase tracking-wider">{formatDistanceToNow(new Date(noti.created_at), { addSuffix: true, locale: th })}</p>
                         </div>
                       </div>
                     )
@@ -242,13 +245,16 @@ export default function Navbar() {
             )}
           </AnimatePresence>
 
-          {/* Dark Mode Toggle - ขยายขนาดถ้าจำเป็น (ขึ้นอยู่กับไฟล์ ThemeToggle) */}
-          <div className="hidden sm:block scale-110">
-            <ThemeToggle />
-          </div>
+          {/* Wallet - ย้ายมาอยู่ข้างโปรไฟล์ */}
+          {walletBalance !== null && (
+            <Link href="/dashboard/wallet" className="flex items-center gap-2 px-3 lg:px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-all shadow-sm shrink-0">
+              <Wallet className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="text-sm lg:text-base font-bold text-slate-900 dark:text-white tabular-nums">฿{walletBalance.toLocaleString()}</span>
+            </Link>
+          )}
 
-          {/* User Profile Avatar - ขยายจาก w-9 เป็น w-10 */}
-          <Link href={currentUser ? "/dashboard/profile" : "/auth/login"} className="w-10 h-10 rounded-full overflow-hidden border-2 border-slate-200 hover:border-emerald-500 transition-all bg-slate-50 shadow-sm">
+          {/* User Profile Avatar */}
+          <Link href={currentUser ? "/dashboard/profile" : "/auth/login"} className="w-10 h-10 rounded-full overflow-hidden border-2 border-slate-200 hover:border-emerald-500 transition-all bg-slate-50 shadow-sm shrink-0">
             <img src={avatarImage} alt="Profile" className="w-full h-full object-cover" />
           </Link>
         </div>

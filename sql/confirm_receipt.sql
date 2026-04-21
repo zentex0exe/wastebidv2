@@ -4,8 +4,8 @@
 -- เมื่อผู้ชนะประมูลกด "Confirm Receipt":
 --   1. เช็คว่า listing นี้ status = 'sold' และ payment_status = 'escrow'
 --   2. เช็คว่าคนกดเป็นผู้ชนะจริง (current_bidder_id)
---   3. หักค่าธรรมเนียม 10% จากราคาชนะ
---   4. โอนเงิน 90% เข้า wallet ของเจ้าของสินค้า (owner)
+--   3. หักค่าธรรมเนียม 5% จากราคาชนะ
+--   4. โอนเงิน 95% เข้า wallet ของเจ้าของสินค้า (owner)
 --   5. ลด held_balance (escrow) ของ owner ลง
 --   6. อัปเดต payment_status เป็น 'completed'
 --   7. บันทึก transaction สำหรับ owner
@@ -41,8 +41,8 @@ BEGIN
         RAISE EXCEPTION 'คุณไม่ใช่ผู้ชนะการประมูลนี้';
     END IF;
 
-    -- 4. คำนวณค่าธรรมเนียม 10% และเงินที่จะได้
-    v_fee := v_listing.current_price * 0.10;
+    -- 4. คำนวณค่าธรรมเนียม 5% และเงินที่จะได้
+    v_fee := v_listing.current_price * 0.05;
     v_payout := v_listing.current_price - v_fee;
 
     -- 5. โอนเงินเข้า wallet ของเจ้าของ (balance + payout, held_balance - current_price)
@@ -62,7 +62,7 @@ BEGIN
         v_listing.owner_id,
         'deposit',
         v_payout,
-        'รับเงินจากการขาย: ' || v_listing.title || ' (หักค่าธรรมเนียม 10%)'
+        'รับเงินจากการขาย: ' || v_listing.title || ' (หักค่าธรรมเนียม 5%)'
     );
 
     -- 8. บันทึก transaction สำหรับค่าธรรมเนียมแพลตฟอร์ม (optional logging)
@@ -71,7 +71,7 @@ BEGIN
         v_listing.owner_id,
         'fee',
         -v_fee,
-        'ค่าธรรมเนียมแพลตฟอร์ม 10%: ' || v_listing.title
+        'ค่าธรรมเนียมแพลตฟอร์ม 5%: ' || v_listing.title
     );
 
 END;

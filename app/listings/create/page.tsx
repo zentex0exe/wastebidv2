@@ -2,16 +2,19 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, Variants } from 'framer-motion';
+import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import { Package, DollarSign, Clock, MapPin, Tag, AlignLeft, Image as ImageIcon, Sparkles, Loader2, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Package, DollarSign, Clock, MapPin, Tag, AlignLeft, Image as ImageIcon, Sparkles, ArrowRight, CheckCircle2, Scale } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { Button } from '@/app/components/ui/Button';
+import { Card } from '@/app/components/ui/Card';
+import { Input, TextArea } from '@/app/components/ui/Input';
+import { useModal } from '@/app/components/providers/ModalProvider';
 
-// --- นำเข้า Map Component กลับมา ---
 const LocationPickerMap = dynamic(() => import('../../components/LocationPickerMap'), {
     ssr: false,
     loading: () => (
-        <div className="h-[300px] w-full bg-slate-50 dark:bg-slate-800 animate-pulse rounded-[24px] flex flex-col items-center justify-center text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700">
+        <div className="h-[300px] w-full bg-slate-50 dark:bg-slate-800 animate-pulse rounded-[24px] flex flex-col items-center justify-center text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700">
             <MapPin className="mb-2 w-6 h-6 text-slate-300 dark:text-slate-600" />
             Loading Premium Map...
         </div>
@@ -25,11 +28,11 @@ export default function CreateListingPage() {
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
+    const { showAlert, showConfirm } = useModal();
 
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-    // Form State (เพิ่ม coords กลับมา)
     const [coords, setCoords] = useState<{ lat: number, lng: number } | null>(null);
     const [formData, setFormData] = useState({
         title: '',
@@ -40,18 +43,23 @@ export default function CreateListingPage() {
         min_increment: '',
         buy_it_now_price: '',
         end_time: '',
+        weight: '',
     });
 
     useEffect(() => {
-        const saved = localStorage.getItem('wastebid_user');
-        if (saved) {
-            const user = JSON.parse(saved);
-            if (user.role !== 'owner') {
-                router.push('/');
+        try {
+            const saved = localStorage.getItem('wastebid_user');
+            if (saved) {
+                const user = JSON.parse(saved);
+                if (user.role !== 'owner') {
+                    router.push('/');
+                } else {
+                    setCurrentUser(user);
+                }
             } else {
-                setCurrentUser(user);
+                router.push('/auth/login');
             }
-        } else {
+        } catch (e) {
             router.push('/auth/login');
         }
     }, [router]);
@@ -68,7 +76,6 @@ export default function CreateListingPage() {
         }
     };
 
-    // --- Logic ปักหมุดแล้วดึงชื่อสถานที่ (ของเดิมของคุณ) ---
     const handleMapChange = async (newCoords: { lat: number; lng: number }) => {
         setCoords(newCoords);
         try {
@@ -94,94 +101,85 @@ export default function CreateListingPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!currentUser) return;
-        if (!coords) return alert("📍 กรุณาปักหมุดตำแหน่งนัดรับบนแผนที่"); // Validation แผนที่
+        if (!coords) return showAlert({ title: "แจ้งเตือน", message: "📍 กรุณาปักหมุดตำแหน่งนัดรับบนแผนที่", type: 'error' });
 
-        setLoading(true);
+        showConfirm({
+            title: "ยืนยันการลงประมูล",
+            message: "ตรวจสอบข้อมูลให้ถูกต้องครบถ้วน คุณต้องการลงประมูลสินค้านี้ใช่หรือไม่?",
+            confirmText: "ลงประมูล",
+            onConfirm: async () => {
+                setLoading(true);
 
-        let imageUrl = "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?q=80&w=800"; // Default
-        
-        if (imageFile) {
-            const fileExt = imageFile.name.split('.').pop();
-            const fileName = `listing_${Date.now()}_${Math.random()}.${fileExt}`;
-            const filePath = `public/${fileName}`;
-
-            // Try 'listings' bucket first
-            let uploadRes = await supabase.storage.from('listings').upload(filePath, imageFile);
-            
-            if (uploadRes.error) {
-                // Fallback to 'avatars' bucket if listings bucket doesn't exist
-                uploadRes = await supabase.storage.from('avatars').upload(`listings/${fileName}`, imageFile);
-                if (!uploadRes.error) {
-                    const { data } = supabase.storage.from('avatars').getPublicUrl(`listings/${fileName}`);
-                    imageUrl = data.publicUrl;
-                } else {
-                    console.error("Upload Error:", uploadRes.error);
+                let imageUrl = "https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?q=80&w=800";
+                
+                if (imageFile) {
+                    const fileName = `listing_${Date.now()}_${Math.random()}.${imageFile.name.split('.').pop()}`;
+                    const bucket = 'avatars'; 
+                    const { data: uploadData, error: uploadError } = await supabase.storage.from(bucket).upload(`listings/${fileName}`, imageFile);
+                    
+                    if (!uploadError) {
+                        const { data } = supabase.storage.from(bucket).getPublicUrl(`listings/${fileName}`);
+                        imageUrl = data.publicUrl;
+                    } else {
+                        console.error("Upload Error:", uploadError);
+                    }
                 }
-            } else {
-                const { data } = supabase.storage.from('listings').getPublicUrl(filePath);
-                imageUrl = data.publicUrl;
+
+                const finalDescription = formData.weight 
+                    ? `น้ำหนักประเมิน: ${formData.weight} kg\n\n${formData.description}` 
+                    : formData.description;
+
+                const newListing = {
+                    owner_id: currentUser.id,
+                    title: formData.title,
+                    description: finalDescription,
+                    category: formData.category,
+                    location: formData.location,
+                    lat: coords.lat,
+                    lng: coords.lng,
+                    start_price: parseFloat(formData.starting_price),
+                    current_price: parseFloat(formData.starting_price),
+                    min_increment: parseFloat(formData.min_increment),
+                    buy_it_now_price: formData.buy_it_now_price ? parseFloat(formData.buy_it_now_price) : null,
+                    end_time: new Date(formData.end_time).toISOString(),
+                    status: 'open',
+                    version: 1,
+                    image_urls: [imageUrl],
+                };
+
+                const { data, error } = await supabase.from('waste_listings').insert([newListing]).select().single();
+
+                setLoading(false);
+                if (error) {
+                    showAlert({ title: "เกิดข้อผิดพลาด", message: error.message, type: 'error' });
+                } else {
+                    setSuccess(true);
+                    setTimeout(() => {
+                        router.push(`/listings/${data.id}`);
+                    }, 1500);
+                }
             }
-        }
-
-        const newListing = {
-            owner_id: currentUser.id,
-            title: formData.title,
-            description: formData.description,
-            category: formData.category,
-            location: formData.location,
-            lat: coords.lat,
-            lng: coords.lng,
-            start_price: parseFloat(formData.starting_price), // 🔥 เพิ่มบรรทัดนี้ เพื่อให้ตรง DB
-            current_price: parseFloat(formData.starting_price),
-            min_increment: parseFloat(formData.min_increment),
-            buy_it_now_price: formData.buy_it_now_price ? parseFloat(formData.buy_it_now_price) : null,
-            // start_time ไม่ต้องส่ง เพราะเราทำ Default ใน DB ไว้แล้ว
-            end_time: new Date(formData.end_time).toISOString(),
-            status: 'open',
-            version: 1,
-            image_urls: [imageUrl],
-        };
-
-        const { data, error } = await supabase.from('waste_listings').insert([newListing]).select().single();
-
-        setLoading(false);
-        if (error) {
-            alert(error.message);
-        } else {
-            setSuccess(true);
-            setTimeout(() => {
-                router.push(`/listings/${data.id}`);
-            }, 1500);
-        }
-    };
-
-    const containerVariants: Variants = {
-        hidden: { opacity: 0 },
-        visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
-    };
-    const cardVariants: Variants = {
-        hidden: { opacity: 0, y: 20 },
-        visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 100, damping: 15 } }
+        });
     };
 
     if (success) {
         return (
             <div className="min-h-screen bg-[#FAFAFA] dark:bg-slate-950 flex flex-col items-center justify-center transition-colors duration-500">
-                <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 p-12 rounded-[40px] shadow-2xl dark:shadow-none flex flex-col items-center text-center max-w-sm">
-                    <CheckCircle2 size={80} className="text-emerald-500 dark:text-emerald-400 mb-6" />
+                <Card className="p-12 text-center max-w-sm">
+                    <CheckCircle2 size={80} className="text-emerald-500 dark:text-emerald-400 mx-auto mb-6" />
                     <h2 className="text-3xl font-black text-slate-900 dark:text-white mb-2 tracking-tight">Listing Created!</h2>
-                    <p className="text-slate-500 dark:text-slate-400 font-medium">Your asset is now live on the marketplace.</p>
-                </motion.div>
+                    <p className="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">Your asset is now live on the marketplace.</p>
+                </Card>
             </div>
         );
     }
 
     return (
-        <div className="bg-[#FAFAFA] dark:bg-slate-950 min-h-screen pt-32 pb-40 px-6 md:px-12 selection:bg-emerald-200 dark:selection:bg-emerald-900/50 transition-colors duration-500">
+        <div className="bg-[#FAFAFA] dark:bg-slate-950 min-h-screen pt-32 pb-40 px-6 md:px-12 transition-colors duration-500">
             <div className="max-w-6xl mx-auto">
 
                 <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-16">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-widest border border-emerald-100 dark:border-emerald-900/50 mb-6">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-widest border border-emerald-100 dark:border-emerald-900/50 mb-6">
                         <Sparkles size={14} /> <span>Create Listing</span>
                     </div>
                     <h1 className="text-5xl md:text-7xl font-black text-slate-950 dark:text-white tracking-tighter leading-[0.9]">
@@ -190,92 +188,125 @@ export default function CreateListingPage() {
                 </motion.div>
 
                 <form onSubmit={handleSubmit}>
-                    <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
                         <div className="lg:col-span-8 space-y-8">
-
-                            <motion.div variants={cardVariants} className="bg-white dark:bg-slate-900 p-8 md:p-10 rounded-[40px] border border-slate-100 dark:border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none">
+                            <Card className="p-8 md:p-10">
                                 <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-8 flex items-center gap-3">
                                     <Package className="text-emerald-500" /> Basic Information
                                 </h3>
                                 <div className="space-y-6">
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-2">Listing Title</label>
-                                        <div className="relative">
-                                            <Tag className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-                                            <input required type="text" name="title" value={formData.title} onChange={handleChange} placeholder="e.g., 500kg of Recycled Copper Wire" className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-4 ring-emerald-50 dark:ring-emerald-900/30 focus:border-emerald-500 transition-all font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500" />
-                                        </div>
-                                    </div>
+                                    <Input 
+                                        label="Listing Title" 
+                                        name="title" 
+                                        value={formData.title} 
+                                        onChange={handleChange} 
+                                        required 
+                                        placeholder="e.g., 500kg of Recycled Copper Wire"
+                                        icon={<Tag size={20} />}
+                                    />
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div>
-                                            <label className="block text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-2">Category</label>
+                                        <div className="space-y-2">
+                                            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest pl-1">Category</label>
                                             <select name="category" value={formData.category} onChange={handleChange} className="w-full px-4 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-4 ring-emerald-50 dark:ring-emerald-900/30 focus:border-emerald-500 transition-all font-medium text-slate-900 dark:text-white appearance-none">
                                                 {CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                                             </select>
                                         </div>
-                                        <div>
-                                            <label className="block text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-2">Location Text</label>
-                                            <div className="relative">
-                                                <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-                                                <input required type="text" name="location" value={formData.location} onChange={handleChange} placeholder="Auto-filled from map or type here" className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-4 ring-emerald-50 dark:ring-emerald-900/30 focus:border-emerald-500 transition-all font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500" />
-                                            </div>
-                                        </div>
+                                        <Input 
+                                            label="Estimated Weight (kg)" 
+                                            name="weight" 
+                                            type="number"
+                                            value={formData.weight} 
+                                            onChange={handleChange} 
+                                            required 
+                                            placeholder="e.g., 500"
+                                            icon={<Scale size={20} />}
+                                        />
                                     </div>
 
-                                    {/* --- เพิ่ม Map Component กลับเข้ามาใน UI อย่างแนบเนียน --- */}
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-2 flex justify-between items-center">
+                                    <Input 
+                                        label="Location Text" 
+                                        name="location" 
+                                        value={formData.location} 
+                                        onChange={handleChange} 
+                                        required 
+                                        placeholder="Auto-filled from map..."
+                                        icon={<MapPin size={20} />}
+                                    />
+
+                                    <div className="space-y-2">
+                                        <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest pl-1 flex justify-between items-center">
                                             <span>Pin Location</span>
-                                            {!coords && <span className="text-rose-500 text-[10px]">* Required</span>}
+                                            {!coords && <span className="text-rose-500 font-black">* Required</span>}
                                         </label>
                                         <div className="rounded-[24px] overflow-hidden border border-slate-200 dark:border-slate-700 shadow-inner relative z-0">
                                             <LocationPickerMap value={coords} onChange={handleMapChange} />
                                         </div>
                                     </div>
 
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-2 mt-2">Description</label>
-                                        <div className="relative">
-                                            <AlignLeft className="absolute left-4 top-4 text-slate-400 w-5 h-5" />
-                                            <textarea required name="description" value={formData.description} onChange={handleChange} rows={4} placeholder="Describe the material quality, quantity, and pickup conditions..." className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-4 ring-emerald-50 dark:ring-emerald-900/30 focus:border-emerald-500 transition-all font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 resize-none" />
-                                        </div>
-                                    </div>
+                                    <TextArea 
+                                        label="Description" 
+                                        name="description" 
+                                        value={formData.description} 
+                                        onChange={handleChange} 
+                                        required 
+                                        rows={4}
+                                        placeholder="Describe the material quality, quantity, and pickup conditions..."
+                                        icon={<AlignLeft size={20} />}
+                                    />
                                 </div>
-                            </motion.div>
+                            </Card>
 
-                            <motion.div variants={cardVariants} className="bg-white dark:bg-slate-900 p-8 md:p-10 rounded-[40px] border border-slate-100 dark:border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none">
+                            <Card className="p-8 md:p-10">
                                 <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-8 flex items-center gap-3">
                                     <DollarSign className="text-emerald-500" /> Pricing & Auction Rules
                                 </h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-2">Starting Price (฿)</label>
-                                        <input required type="number" min="0" name="starting_price" value={formData.starting_price} onChange={handleChange} placeholder="0.00" className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-4 ring-emerald-50 dark:ring-emerald-900/30 focus:border-emerald-500 transition-all font-black text-2xl text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-2">Min. Increment (฿)</label>
-                                        <input required type="number" min="1" name="min_increment" value={formData.min_increment} onChange={handleChange} placeholder="100.00" className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-4 ring-emerald-50 dark:ring-emerald-900/30 focus:border-emerald-500 transition-all font-black text-2xl text-slate-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-500" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-2">Buy It Now Price (฿) <span className="text-slate-400 font-normal lowercase tracking-normal">(Optional)</span></label>
-                                        <input type="number" min="0" name="buy_it_now_price" value={formData.buy_it_now_price} onChange={handleChange} placeholder="0.00" className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-4 ring-emerald-50 dark:ring-emerald-900/30 focus:border-emerald-500 transition-all font-black text-2xl text-amber-500 placeholder:text-slate-300 dark:placeholder:text-slate-500" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-2">End Time</label>
-                                        <div className="relative">
-                                            <Clock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-                                            <input required type="datetime-local" name="end_time" value={formData.end_time} onChange={handleChange} className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-4 ring-emerald-50 dark:ring-emerald-900/30 focus:border-emerald-500 transition-all font-medium text-slate-900 dark:text-white" />
-                                        </div>
-                                    </div>
+                                    <Input 
+                                        type="number" 
+                                        label="Starting Price (฿)" 
+                                        name="starting_price" 
+                                        value={formData.starting_price} 
+                                        onChange={handleChange} 
+                                        required 
+                                        placeholder="0.00"
+                                        className="font-black text-2xl"
+                                    />
+                                    <Input 
+                                        type="number" 
+                                        label="Min. Increment (฿)" 
+                                        name="min_increment" 
+                                        value={formData.min_increment} 
+                                        onChange={handleChange} 
+                                        required 
+                                        placeholder="100.00"
+                                        className="font-black text-2xl"
+                                    />
+                                    <Input 
+                                        type="number" 
+                                        label="Buy It Now Price (฿) (Optional)" 
+                                        name="buy_it_now_price" 
+                                        value={formData.buy_it_now_price} 
+                                        onChange={handleChange} 
+                                        placeholder="0.00"
+                                        className="font-black text-2xl text-amber-500"
+                                    />
+                                    <Input 
+                                        type="datetime-local" 
+                                        label="End Time" 
+                                        name="end_time" 
+                                        value={formData.end_time} 
+                                        onChange={handleChange} 
+                                        required 
+                                        icon={<Clock size={20} />}
+                                    />
                                 </div>
-                            </motion.div>
+                            </Card>
                         </div>
 
                         <div className="lg:col-span-4 space-y-8 relative">
                             <div className="sticky top-32 space-y-8">
-
-                                <motion.div variants={cardVariants} className="bg-slate-950 p-8 rounded-[40px] text-white shadow-2xl relative overflow-hidden">
+                                <div className="bg-slate-950 p-8 rounded-[40px] text-white shadow-2xl relative overflow-hidden">
                                     <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
                                     <h3 className="text-xl font-extrabold mb-6 flex items-center gap-3">
                                         <ImageIcon className="text-emerald-400" /> Media
@@ -297,32 +328,27 @@ export default function CreateListingPage() {
                                                 <div className="w-14 h-14 bg-white/10 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform relative z-10">
                                                     <Sparkles className="text-emerald-400 w-6 h-6" />
                                                 </div>
-                                                <p className="font-bold text-sm mb-1 relative z-10">Upload Images</p>
+                                                <p className="font-bold text-sm mb-1 relative z-10">Upload Image</p>
                                                 <p className="text-xs text-slate-400 relative z-10">PNG, JPG up to 5MB</p>
                                             </>
                                         )}
                                         <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
                                     </label>
-                                </motion.div>
+                                </div>
 
-                                <motion.button variants={cardVariants} type="submit" disabled={loading} className="w-full relative overflow-hidden group rounded-[32px] bg-gradient-to-r from-emerald-500 to-teal-600 p-1 shadow-xl shadow-emerald-500/20">
-                                    <div className="bg-emerald-600 rounded-[28px] p-6 flex items-center justify-between transition-colors group-hover:bg-emerald-500">
-                                        <div className="text-left text-white">
-                                            <p className="text-xs font-bold uppercase tracking-widest mb-1 opacity-80">Ready to go?</p>
-                                            <p className="text-2xl font-black">Publish Listing</p>
-                                        </div>
-                                        {loading ? (
-                                            <Loader2 className="animate-spin text-white w-8 h-8" />
-                                        ) : (
-                                            <ArrowRight className="text-white w-8 h-8 group-hover:translate-x-2 transition-transform" />
-                                        )}
-                                    </div>
-                                </motion.button>
-
+                                <Button 
+                                    type="submit" 
+                                    loading={loading} 
+                                    variant="emerald" 
+                                    size="xl" 
+                                    className="w-full"
+                                    rightIcon={<ArrowRight className="group-hover:translate-x-2 transition-transform" />}
+                                >
+                                    Publish Listing
+                                </Button>
                             </div>
                         </div>
-
-                    </motion.div>
+                    </div>
                 </form>
             </div>
         </div>

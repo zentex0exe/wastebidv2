@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { useModal } from '@/app/components/providers/ModalProvider';
 
 export default function ProfilePage() {
   const [user, setUser] = useState<any>(null);
@@ -16,9 +17,8 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({ username: '', phone: '' });
   const [saving, setSaving] = useState(false);
-  const [switchingRole, setSwitchingRole] = useState(false);
-  const [showConfirmSwitch, setShowConfirmSwitch] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { showAlert, showConfirm } = useModal();
 
   useEffect(() => {
     const savedUser = localStorage.getItem('wastebid_user');
@@ -35,43 +35,20 @@ export default function ProfilePage() {
   };
 
   const handleLogout = () => {
-    if (confirm("คุณต้องการออกจากระบบใช่หรือไม่?")) {
-      localStorage.removeItem('wastebid_user');
-      window.location.href = '/';
-    }
+    showConfirm({
+      title: "ออกจากระบบ",
+      message: "คุณต้องการออกจากระบบใช่หรือไม่?",
+      confirmText: "ออกจากระบบ",
+      onConfirm: () => {
+        localStorage.removeItem('wastebid_user');
+        window.location.href = '/';
+      }
+    });
   };
 
   const handleEditClick = () => {
     setEditForm({ username: user.username || '', phone: user.phone || '' });
     setIsEditing(true);
-  };
-
-  const handleConfirmSwitchRole = async () => {
-    setShowConfirmSwitch(false);
-    setSwitchingRole(true);
-
-    const newRole = user.role === 'owner' ? 'bidder' : 'owner';
-    const roleName = newRole === 'owner' ? 'Sell Materials' : 'Bid & Buy';
-    
-    try {
-      const { error } = await supabase
-        .from('users')
-        .update({ role: newRole })
-        .eq('id', user.id);
-
-      if (error) throw error;
-
-      const updatedUser = { ...user, role: newRole };
-      setUser(updatedUser);
-      localStorage.setItem('wastebid_user', JSON.stringify(updatedUser));
-      window.dispatchEvent(new Event('userUpdated'));
-
-      // บังคับรีเฟรชหน้าเพื่อให้ Navbar ล่าสุดดึงข้อมูลใหม่
-      window.location.reload(); 
-    } catch (err: any) {
-      alert("Error: " + err.message);
-      setSwitchingRole(false);
-    }
   };
 
   const handleSaveProfile = async () => {
@@ -90,9 +67,9 @@ export default function ProfilePage() {
       window.dispatchEvent(new Event('userUpdated'));
       
       setIsEditing(false);
-      alert('บันทึกการแก้ไขสำเร็จ!');
+      showAlert({ title: "สำเร็จ", message: "บันทึกการแก้ไขสำเร็จ!", type: 'success' });
     } catch (err: any) {
-      alert("Error: " + err.message);
+      showAlert({ title: "เกิดข้อผิดพลาด", message: err.message, type: 'error' });
     } finally {
       setSaving(false);
     }
@@ -139,9 +116,9 @@ export default function ProfilePage() {
       // 5. ส่งสัญญาณไปบอก Navbar ให้เปลี่ยนรูปตามทันที
       window.dispatchEvent(new Event('userUpdated'));
 
-      alert('อัปเดตรูปโปรไฟล์สำเร็จ!');
+      showAlert({ title: "สำเร็จ", message: "อัปเดตรูปโปรไฟล์สำเร็จ!", type: 'success' });
     } catch (error: any) {
-      alert(`Error: ${error.message}`);
+      showAlert({ title: "เกิดข้อผิดพลาด", message: error.message, type: 'error' });
     } finally {
       setUploading(false);
     }
@@ -273,15 +250,6 @@ export default function ProfilePage() {
 
             <div className="flex flex-col gap-4">
               <button 
-                onClick={() => setShowConfirmSwitch(true)}
-                disabled={switchingRole}
-                className="w-full py-5 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50 rounded-2xl font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors shadow-sm disabled:opacity-50"
-              >
-                {switchingRole ? <Loader2 size={18} className="animate-spin" /> : <ArrowLeftRight size={18} />}
-                Switch to {user.role === 'owner' ? 'Bid & Buy' : 'Sell Materials'} Mode
-              </button>
-
-              <button 
                 onClick={handleLogout}
                 className="w-full py-5 bg-white dark:bg-slate-900 border border-rose-100 dark:border-rose-900/50 text-rose-500 rounded-2xl font-bold uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-600 transition-colors shadow-sm"
               >
@@ -292,47 +260,6 @@ export default function ProfilePage() {
           </div>
         </motion.div>
       </main>
-
-      {/* Confirmation Modal สำหรับสลับโหมด */}
-      {showConfirmSwitch && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95, y: 10 }} 
-            animate={{ opacity: 1, scale: 1, y: 0 }} 
-            className="bg-white dark:bg-slate-900 rounded-[32px] p-8 max-w-sm w-full shadow-2xl relative overflow-hidden border dark:border-slate-800"
-          >
-            <div className="w-16 h-16 bg-blue-100/50 dark:bg-blue-900/20 rounded-full flex items-center justify-center mx-auto mb-6 text-blue-600 dark:text-blue-400">
-              <ArrowLeftRight size={32} />
-            </div>
-            <h3 className="text-xl font-black text-center text-slate-900 mb-2">
-              ยืนยันการสลับโหมด
-            </h3>
-            <p className="text-sm text-center text-slate-500 mb-8 leading-relaxed">
-              คุณต้องการสลับโหมดบัญชีเป็น<br/>
-              <span className="font-bold text-emerald-600 text-base mt-2 block">
-                {user.role === 'owner' ? 'Bid & Buy' : 'Sell Materials'}
-              </span>
-            </p>
-            <div className="flex gap-3">
-              <button 
-                type="button"
-                onClick={() => setShowConfirmSwitch(false)}
-                className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-slate-500 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition-all"
-              >
-                ยกเลิก
-              </button>
-              <button 
-                type="button"
-                onClick={handleConfirmSwitchRole}
-                className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-white bg-slate-950 hover:bg-emerald-600 active:scale-[0.98] transition-all shadow-lg shadow-slate-900/10"
-              >
-                ยืนยันสลับโหมด
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      )}
-
     </div>
   );
 }

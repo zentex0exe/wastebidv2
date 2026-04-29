@@ -43,6 +43,17 @@ export default function WalletPage() {
             const parsed = JSON.parse(savedUser);
             setUser(parsed);
             fetchData(parsed.id);
+
+            const channel = supabase.channel(`wallet-${parsed.id}`)
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'wallets', filter: `user_id=eq.${parsed.id}` }, () => {
+                    fetchData(parsed.id);
+                })
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'transactions', filter: `user_id=eq.${parsed.id}` }, () => {
+                    fetchData(parsed.id);
+                })
+                .subscribe();
+
+            return () => { supabase.removeChannel(channel); };
         }
     }, [fetchData]);
 
@@ -59,6 +70,11 @@ export default function WalletPage() {
         if (bankInfo.accNo.length < 10) return showAlert({ title: 'เลขบัญชีไม่ถูกต้อง', message: 'กรุณากรอกเลขบัญชีให้ครบถ้วน (อย่างน้อย 10 หลัก)', type: 'error' });
         const numAmount = parseFloat(amount);
         if (!numAmount || numAmount <= 0) return showAlert({ title: 'จำนวนเงินไม่ถูกต้อง', message: 'กรุณากรอกจำนวนเงินที่ถูกต้อง', type: 'error' });
+        
+        if (showModal === 'withdraw' && numAmount > (wallet?.balance || 0)) {
+            resetModal();
+            return showAlert({ title: 'ยอดเงินไม่เพียงพอ', message: 'ยอดเงินในบัญชีของคุณไม่เพียงพอสำหรับการถอน', type: 'error' });
+        }
 
         setModalStep(showModal === 'deposit' ? 'qr' : 'otp');
     };
@@ -214,18 +230,19 @@ export default function WalletPage() {
                         {transactions.length > 0 ? transactions.map(t => (
                             <div key={t.id} className="p-8 md:px-14 flex flex-col md:flex-row md:justify-between md:items-center gap-6 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors group">
                                 <div className="flex items-center gap-6">
-                                    <div className={`w-14 h-14 rounded-[20px] flex items-center justify-center shrink-0 shadow-sm ${t.amount > 0 ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-slate-50 dark:bg-white/10 text-slate-500 dark:text-slate-400'}`}>
-                                        {t.amount > 0 ? <ArrowDownRight size={24} /> : <ArrowUpRight size={24} />}
+                                    <div className={`w-14 h-14 rounded-[20px] flex items-center justify-center shrink-0 shadow-sm ${t.type === 'escrow_hold' ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400' : t.amount > 0 ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-slate-50 dark:bg-white/10 text-slate-500 dark:text-slate-400'}`}>
+                                        {t.type === 'escrow_hold' ? <ShieldCheck size={24} /> : t.amount > 0 ? <ArrowDownRight size={24} /> : <ArrowUpRight size={24} />}
                                     </div>
                                     <div>
                                         <p className="font-extrabold text-slate-950 dark:text-white text-lg mb-1 tracking-tight leading-none">{t.description}</p>
                                         <p className="text-[11px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">
+                                            {t.type === 'escrow_hold' ? 'Pending in Escrow • ' : ''}
                                             {new Date(t.created_at).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                         </p>
                                     </div>
                                 </div>
                                 <div className="text-left md:text-right">
-                                    <p className={`text-2xl font-black tabular-nums tracking-tighter ${t.amount > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-950 dark:text-white'}`}>
+                                    <p className={`text-2xl font-black tabular-nums tracking-tighter ${t.type === 'escrow_hold' ? 'text-amber-500 dark:text-amber-400' : t.amount > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-950 dark:text-white'}`}>
                                         {t.amount > 0 ? '+' : ''}฿{Math.abs(t.amount).toLocaleString()}
                                     </p>
                                 </div>

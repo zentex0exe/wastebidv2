@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Kanit } from "next/font/google";
+import { Inter, Prompt } from "next/font/google";
 import "./globals.css";
 import MinimalNavbar from "./components/Navbar";
 import { ThemeProvider } from "./components/ThemeProvider";
@@ -12,8 +12,8 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const kanit = Kanit({
-  variable: "--font-kanit",
+const prompt = Prompt({
+  variable: "--font-prompt",
   subsets: ["thai", "latin"],
   weight: ["200", "300", "400", "500", "600", "700", "800", "900"],
 });
@@ -32,10 +32,10 @@ export default function RootLayout({
   return (
     <html
       lang="th"
-      className={`${inter.variable} ${kanit.variable} h-full antialiased scroll-smooth`}
+      className={`${inter.variable} ${prompt.variable} h-full antialiased scroll-smooth`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen flex flex-col font-kanit antialiased text-slate-900 dark:text-slate-100 selection:bg-emerald-200 dark:selection:bg-emerald-900/50 bg-[#FAFAFA] dark:bg-slate-950 transition-colors duration-500">
+      <body className="min-h-screen flex flex-col font-prompt antialiased text-slate-900 dark:text-slate-100 selection:bg-emerald-200 dark:selection:bg-emerald-900/50 bg-[#FAFAFA] dark:bg-slate-950 transition-colors duration-500">
         <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark" disableTransitionOnChange>
           <ModalProvider>
             <MinimalNavbar />

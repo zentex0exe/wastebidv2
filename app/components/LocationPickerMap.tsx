@@ -4,7 +4,7 @@ import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
-// 🛠️ แก้ไขปัญหา Marker Icon ไม่ขึ้นใน Next.js
+// แก้ไขปัญหา Marker Icon ไม่ขึ้นใน Next.js
 const markerIcon = L.icon({
     iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
     iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
@@ -43,9 +43,9 @@ return (
     <div className="overflow-hidden rounded-[2.5rem] border-2 border-[#748D83]/10 shadow-md bg-white transition-all">
         <MapContainer
             center={currentCenter}
-            zoom={value ? 17 : 6} // ✅ ถ้าปักแล้วให้ซูมเข้าไปใกล้ๆ เลย (17 คือเห็นหลังคาบ้าน)
+            zoom={value ? 17 : 6} // ถ้าปักแล้วให้ซูมเข้าไปใกล้ๆ เลย (17 คือเห็นหลังคาบ้าน)
             scrollWheelZoom
-            className="h-[400px] md:h-[550px] w-full z-10" // ✅ ขยายความสูงให้ใหญ่ขึ้นชัดเจน
+            className="h-[400px] md:h-[550px] w-full z-10" // ขยายความสูงให้ใหญ่ขึ้นชัดเจน
         >
             <TileLayer
                 attribution='&copy; OpenStreetMap'

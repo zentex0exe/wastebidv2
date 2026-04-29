@@ -210,11 +210,13 @@ export default function CreateListingPage() {
                                     />
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                        <div className="space-y-3">
-                                            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest pl-1">Category</label>
-                                            <select name="category" value={formData.category} onChange={handleChange} className="w-full px-6 py-5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-8 ring-emerald-50 dark:ring-emerald-900/10 focus:border-emerald-500 transition-all font-bold text-slate-900 dark:text-white appearance-none">
-                                                {CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-                                            </select>
+                                        <div className="space-y-2 w-full">
+                                            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest pl-1">Category</label>
+                                            <div className="relative">
+                                                <select name="category" value={formData.category} onChange={handleChange} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl py-4 px-4 transition-all outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-4 ring-emerald-50 dark:ring-emerald-900/30 focus:border-emerald-500 text-slate-900 dark:text-white font-medium">
+                                                    {CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                                                </select>
+                                            </div>
                                         </div>
                                         <Input
                                             label="Estimated Weight (kg)"

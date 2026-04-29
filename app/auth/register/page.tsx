@@ -63,11 +63,16 @@ export default function RegisterPage() {
       }
 
       if (authData.user) {
-        const { error: insertError } = await supabase.from('users').insert([{
-          username: formData.name, email: formData.email, password_hash: 'managed_by_supabase_auth',
+        const { data: newUser, error: insertError } = await supabase.from('users').insert([{
+          username: formData.name, email: formData.email.toLowerCase(), password_hash: 'managed_by_supabase_auth',
           phone: formData.phone, role: formData.role
-        }]);
+        }]).select('id').single();
         if (insertError) throw insertError;
+
+        if (newUser?.id) {
+          // Explicitly create wallet in case DB trigger is missing
+          await supabase.from('wallets').insert([{ user_id: newUser.id, balance: 0, held_balance: 0 }]).select().single();
+        }
       }
 
       setIsSuccess(true);

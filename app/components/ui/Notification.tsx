@@ -56,10 +56,10 @@ export default function Notification({ isVisible, onClose, type, title, message 
 
               {/* Text Content */}
               <div className="flex flex-col gap-1 pr-6">
-                <h3 className="text-[14px] font-bold text-[#262626] font-kanit tracking-wide">
+                <h3 className="text-[14px] font-bold text-[#262626] font-prompt tracking-wide">
                   {title}
                 </h3>
-                <p className="text-[12px] text-gray-400 font-kanit leading-relaxed">
+                <p className="text-[12px] text-gray-400 font-prompt leading-relaxed">
                   {message}
                 </p>
               </div>

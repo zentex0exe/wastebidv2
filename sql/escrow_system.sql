@@ -23,8 +23,8 @@ DECLARE
     v_previous_price NUMERIC;
 BEGIN
     -- Get Current User from JWT
-    v_user_email := auth.jwt() ->> 'email';
-    SELECT id INTO v_user_id FROM users WHERE email = v_user_email;
+    v_user_email := LOWER(auth.jwt() ->> 'email');
+    SELECT id INTO v_user_id FROM users WHERE LOWER(email) = v_user_email;
     
     IF v_user_id IS NULL THEN 
         RAISE EXCEPTION 'Authentication required'; 
@@ -104,8 +104,8 @@ DECLARE
     v_bidder_balance NUMERIC;
 BEGIN
     -- Get Current User
-    v_user_email := auth.jwt() ->> 'email';
-    SELECT id INTO v_user_id FROM users WHERE email = v_user_email;
+    v_user_email := LOWER(auth.jwt() ->> 'email');
+    SELECT id INTO v_user_id FROM users WHERE LOWER(email) = v_user_email;
     
     IF v_user_id IS NULL THEN 
         RAISE EXCEPTION 'Authentication required'; 
@@ -148,9 +148,10 @@ BEGIN
     SET balance = balance - v_listing.buy_it_now_price
     WHERE user_id = v_user_id;
 
-    UPDATE wallets
-    SET held_balance = COALESCE(held_balance, 0) + v_listing.buy_it_now_price
-    WHERE user_id = v_listing.owner_id;
+    INSERT INTO wallets (user_id, balance, held_balance)
+    VALUES (v_listing.owner_id, 0, v_listing.buy_it_now_price)
+    ON CONFLICT (user_id)
+    DO UPDATE SET held_balance = COALESCE(wallets.held_balance, 0) + v_listing.buy_it_now_price;
 
     -- Update Listing status
     UPDATE waste_listings
@@ -164,6 +165,9 @@ BEGIN
     -- Transactions & Notifications
     INSERT INTO transactions (user_id, type, amount, description)
     VALUES (v_user_id, 'purchase', -v_listing.buy_it_now_price, 'Buy It Now: ' || v_listing.title);
+
+    INSERT INTO transactions (user_id, type, amount, description)
+    VALUES (v_listing.owner_id, 'escrow_hold', v_listing.buy_it_now_price, 'Escrow Hold: ' || v_listing.title);
 
     INSERT INTO notifications (user_id, title, message, type)
     VALUES (v_listing.owner_id, 'สินค้าถูกขายแล้ว!', 'สินค้าของคุณ ' || v_listing.title || ' ถูกซื้อโดย ' || v_user_email, 'won');
@@ -182,8 +186,8 @@ DECLARE
     v_payout NUMERIC;
 BEGIN
     -- Get Current User
-    v_user_email := auth.jwt() ->> 'email';
-    SELECT id INTO v_user_id FROM users WHERE email = v_user_email;
+    v_user_email := LOWER(auth.jwt() ->> 'email');
+    SELECT id INTO v_user_id FROM users WHERE LOWER(email) = v_user_email;
 
     SELECT * INTO v_listing FROM waste_listings WHERE id = arg_listing_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'Listing not found'; END IF;
@@ -193,10 +197,12 @@ BEGIN
     -- 95% Payout to owner, 5% fee
     v_payout := v_listing.current_price * 0.95;
 
-    UPDATE wallets 
-    SET balance = balance + v_payout, 
-        held_balance = GREATEST(held_balance - v_listing.current_price, 0) 
-    WHERE user_id = v_listing.owner_id;
+    INSERT INTO wallets (user_id, balance, held_balance)
+    VALUES (v_listing.owner_id, v_payout, 0)
+    ON CONFLICT (user_id)
+    DO UPDATE SET 
+        balance = COALESCE(wallets.balance, 0) + v_payout,
+        held_balance = GREATEST(COALESCE(wallets.held_balance, 0) - v_listing.current_price, 0);
 
     UPDATE waste_listings 
     SET payment_status = 'completed' 
@@ -218,8 +224,8 @@ DECLARE
     v_user_id INT;
     v_user_email TEXT;
 BEGIN
-    v_user_email := auth.jwt() ->> 'email';
-    SELECT id INTO v_user_id FROM users WHERE email = v_user_email;
+    v_user_email := LOWER(auth.jwt() ->> 'email');
+    SELECT id INTO v_user_id FROM users WHERE LOWER(email) = v_user_email;
     
     IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
     IF arg_amount <= 0 THEN RAISE EXCEPTION 'Invalid amount'; END IF;
@@ -248,13 +254,13 @@ DECLARE
     v_user_email TEXT;
     v_balance NUMERIC;
 BEGIN
-    v_user_email := auth.jwt() ->> 'email';
-    SELECT id INTO v_user_id FROM users WHERE email = v_user_email;
+    v_user_email := LOWER(auth.jwt() ->> 'email');
+    SELECT id INTO v_user_id FROM users WHERE LOWER(email) = v_user_email;
     
     IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
     
     SELECT balance INTO v_balance FROM wallets WHERE user_id = v_user_id FOR UPDATE;
-    IF v_balance < arg_amount THEN RAISE EXCEPTION 'Insufficient balance'; END IF;
+    IF v_balance IS NULL OR v_balance < arg_amount THEN RAISE EXCEPTION 'Insufficient balance'; END IF;
 
     UPDATE wallets SET balance = balance - arg_amount WHERE user_id = v_user_id;
     

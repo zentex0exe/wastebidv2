@@ -101,7 +101,7 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
                     await supabase.from('notifications').insert({
                         user_id: item.owner_id,
                         type: 'wallet',
-                        title: 'รายการถูกสั่งซื้อ (Buy Now) 🎊',
+                        title: 'รายการถูกสั่งซื้อ (Buy Now)',
                         message: `ผู้ใช้ซื้อสินค้า "${item.title}" ของคุณทันทีในราคา ฿${Number(item?.buy_it_now_price).toLocaleString()}`
                     });
 
@@ -368,6 +368,12 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
                                                 </div>
                                             )}
                                         </div>
+                                    </div>
+                                ) : isAuctionActive && !currentUser ? (
+                                    <div className="space-y-6">
+                                        <Button onClick={() => router.push('/auth/login')} size="lg" variant="emerald" className="w-full text-base py-8 rounded-[32px]">
+                                            Please Login or Register to bid
+                                        </Button>
                                     </div>
                                 ) : (
                                     <div className="py-12 text-center bg-white/5 rounded-[32px] border border-white/10 backdrop-blur-sm">

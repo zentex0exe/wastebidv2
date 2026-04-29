@@ -134,7 +134,7 @@ export default function Navbar() {
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
       // ขยาย max-width จาก 5xl เป็น 6xl และดันลงมาจากขอบนิดหน่อย
-      className="fixed top-10 left-1/2 -translate-x-1/2 z-[100] w-[95%] max-w-7xl"
+      className="absolute top-10 left-1/2 -translate-x-1/2 z-[100] w-[95%] max-w-7xl"
     >
       {/* เพิ่ม padding แนวตั้ง py-4 และแนวนอน px-8 */}
       <div className="bg-white/90 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/60 dark:border-slate-800 shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-none rounded-full px-8 py-4 flex items-center justify-between relative">
@@ -191,7 +191,7 @@ export default function Navbar() {
                 className="absolute right-0 top-20 w-[360px] sm:w-[400px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl rounded-[32px] overflow-hidden z-50 flex flex-col"
               >
                 <div className="px-7 py-6 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">Notifications</h3>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">การแจ้งเตือน</h3>
                   <div className="flex items-center gap-2">
                     {unreadCount > 0 && (
                       <button onClick={markAllAsRead} className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest hover:bg-emerald-50 dark:hover:bg-emerald-900/30 px-2 py-1.5 rounded-lg transition-colors">
@@ -229,13 +229,13 @@ export default function Navbar() {
                     )
                   }) : (
                     <div className="py-14 text-center text-slate-400">
-                      <p className="text-xs font-bold uppercase tracking-widest">No notifications</p>
+                      <p className="text-xs font-bold uppercase tracking-widest">ไม่มีการแจ้งเตือนใหม่</p>
                     </div>
                   )}
                 </div>
                 <div className="p-5 bg-slate-50 border-t border-slate-100 dark:bg-slate-800 dark:border-slate-700 text-center">
                   <Link href="/dashboard" onClick={() => setIsNotiOpen(false)} className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest hover:text-slate-900 dark:hover:text-white transition-colors">
-                    View All
+                    ดูทั้งหมด
                   </Link>
                 </div>
               </motion.div>

@@ -65,7 +65,7 @@ export default function LoginPage() {
 
       <motion.div
         initial="hidden" animate="visible" variants={fadeUp}
-        className={`w-full max-w-[420px] relative z-10 transition-opacity duration-300 ${loading ? 'opacity-60' : 'opacity-100'}`}
+        className={`w-full max-w-[420px] relative z-10 mt-20 transition-opacity duration-300 ${loading ? 'opacity-60' : 'opacity-100'}`}
       >
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl p-10 md:p-12 rounded-[40px] shadow-[0_20px_40px_rgba(0,0,0,0.04)] dark:shadow-none border border-white/60 dark:border-slate-800">
           

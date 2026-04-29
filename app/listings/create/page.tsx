@@ -44,6 +44,7 @@ export default function CreateListingPage() {
         buy_it_now_price: '',
         end_time: '',
         weight: '',
+        contact_info: '',
     });
 
     useEffect(() => {
@@ -103,6 +104,12 @@ export default function CreateListingPage() {
         if (!currentUser) return;
         if (!coords) return showAlert({ title: "แจ้งเตือน", message: "📍 กรุณาปักหมุดตำแหน่งนัดรับบนแผนที่", type: 'error' });
 
+        const endTimestamp = new Date(formData.end_time).getTime();
+        const nowTimestamp = new Date().getTime();
+        if (endTimestamp <= nowTimestamp) {
+            return showAlert({ title: "แจ้งเตือน", message: "⏰ วันเวลาสิ้นสุดประมูลต้องเป็นเวลาในอนาคตเท่านั้น", type: 'error' });
+        }
+
         showConfirm({
             title: "ยืนยันการลงประมูล",
             message: "ตรวจสอบข้อมูลให้ถูกต้องครบถ้วน คุณต้องการลงประมูลสินค้านี้ใช่หรือไม่?",
@@ -125,9 +132,9 @@ export default function CreateListingPage() {
                     }
                 }
 
-                const finalDescription = formData.weight
-                    ? `น้ำหนักประเมิน: ${formData.weight} kg\n\n${formData.description}`
-                    : formData.description;
+                let finalDescription = formData.description;
+                if (formData.weight) finalDescription = `น้ำหนักประเมิน: ${formData.weight} kg\n\n${finalDescription}`;
+                if (formData.contact_info) finalDescription = `${finalDescription}\n\n ข้อมูลติดต่อ \n${formData.contact_info}`;
 
                 const newListing = {
                     owner_id: currentUser.id,
@@ -251,6 +258,21 @@ export default function CreateListingPage() {
                                         placeholder="Describe the material quality, quantity, and pickup conditions..."
                                         icon={<AlignLeft size={20} />}
                                     />
+
+                                    <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
+                                        <Input
+                                            label="Contact Information"
+                                            name="contact_info"
+                                            value={formData.contact_info}
+                                            onChange={handleChange}
+                                            required
+                                            placeholder="Phone number, Line ID, or Facebook..."
+                                            icon={<Tag size={20} className="text-emerald-500" />}
+                                        />
+                                        <p className="mt-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">
+                                            This will be shown to potential bidders
+                                        </p>
+                                    </div>
                                 </div>
                             </Card>
 
@@ -295,6 +317,7 @@ export default function CreateListingPage() {
                                         value={formData.end_time}
                                         onChange={handleChange}
                                         required
+                                        min={new Date().toISOString().slice(0, 16)}
                                         icon={<Clock size={20} />}
                                     />
                                 </div>

@@ -66,7 +66,7 @@ BEGIN
         
         -- Notify previous bidder they were outbid
         INSERT INTO notifications (user_id, title, message, type)
-        VALUES (v_previous_bidder, 'Outbid Alert!', 'You have been outbid on: ' || v_listing.title, 'outbid');
+        VALUES (v_previous_bidder, 'มีผู้ให้ราคาสูงกว่า!', 'คุณถูกเสนอราคาที่สูงกว่าไปแล้ว : ' || v_listing.title, 'outbid');
     END IF;
 
     -- 3. Lock new bidder's funds
@@ -88,7 +88,7 @@ BEGIN
 
     -- Notify Owner
     INSERT INTO notifications (user_id, title, message, type)
-    VALUES (v_listing.owner_id, 'New Bid Received', 'New bid of ฿' || arg_bid_amount || ' placed on your listing: ' || v_listing.title, 'system');
+    VALUES (v_listing.owner_id, 'มีผู้เสนอราคาใหม่', 'มีการเสนอราคาใหม่ ฿' || arg_bid_amount || ' ในสินค้าของคุณ: ' || v_listing.title, 'system');
 
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -140,7 +140,7 @@ BEGIN
         WHERE user_id = v_listing.current_bidder_id;
         
         INSERT INTO notifications (user_id, title, message, type)
-        VALUES (v_listing.current_bidder_id, 'Auction Ended', 'Someone bought: ' || v_listing.title || ' immediately.', 'outbid');
+        VALUES (v_listing.current_bidder_id, 'การประมูลสิ้นสุด', 'มีผู้ซื้อสินค้า: ' || v_listing.title || ' ในราคาซื้อทันทีไปแล้ว', 'outbid');
     END IF;
 
     -- Transfer funds: Bidder Balance -> Owner Held
@@ -166,7 +166,7 @@ BEGIN
     VALUES (v_user_id, 'purchase', -v_listing.buy_it_now_price, 'Buy It Now: ' || v_listing.title);
 
     INSERT INTO notifications (user_id, title, message, type)
-    VALUES (v_listing.owner_id, 'Item Sold!', 'Your item ' || v_listing.title || ' was purchased by ' || v_user_email, 'won');
+    VALUES (v_listing.owner_id, 'สินค้าถูกขายแล้ว!', 'สินค้าของคุณ ' || v_listing.title || ' ถูกซื้อโดย ' || v_user_email, 'won');
 
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -206,7 +206,7 @@ BEGIN
     VALUES (v_listing.owner_id, 'payout', v_payout, 'Payout for: ' || v_listing.title || ' (5% fee applied)');
 
     INSERT INTO notifications (user_id, title, message, type)
-    VALUES (v_listing.owner_id, 'Payment Received', 'Funds for ' || v_listing.title || ' have been added to your balance.', 'system');
+    VALUES (v_listing.owner_id, 'ได้รับเงินแล้ว', 'เงินค่าสินค้า ' || v_listing.title || ' ถูกเพิ่มเข้ากระเป๋าของคุณแล้ว', 'system');
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
@@ -233,6 +233,9 @@ BEGIN
     
     INSERT INTO transactions (user_id, type, amount, description)
     VALUES (v_user_id, 'deposit', arg_amount, arg_description);
+
+    INSERT INTO notifications (user_id, title, message, type)
+    VALUES (v_user_id, 'เติมเงินสำเร็จ', 'เติมเงินจำนวน ฿' || arg_amount || ' เข้าสู่กระเป๋าเงินของคุณแล้ว', 'wallet');
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
@@ -257,5 +260,8 @@ BEGIN
     
     INSERT INTO transactions (user_id, type, amount, description)
     VALUES (v_user_id, 'withdraw', -arg_amount, arg_description);
+
+    INSERT INTO notifications (user_id, title, message, type)
+    VALUES (v_user_id, 'ถอนเงินสำเร็จ', 'ถอนเงินจำนวน ฿' || arg_amount || ' จากกระเป๋าเงินของคุณแล้ว', 'wallet');
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

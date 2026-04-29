@@ -13,7 +13,7 @@ export default function RegisterPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [noti, setNoti] = useState({ show: false, type: 'success' as NotificationType, title: '', msg: '' });
   const [showConfirm, setShowConfirm] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     name: '', email: '', password: '', confirmPassword: '', phone: '', role: ''
   });
@@ -63,20 +63,20 @@ export default function RegisterPage() {
       }
 
       if (authData.user) {
-        const { error: insertError } = await supabase.from('users').insert([{ 
-            username: formData.name, email: formData.email, password_hash: 'managed_by_supabase_auth', 
-            phone: formData.phone, role: formData.role
+        const { error: insertError } = await supabase.from('users').insert([{
+          username: formData.name, email: formData.email, password_hash: 'managed_by_supabase_auth',
+          phone: formData.phone, role: formData.role
         }]);
         if (insertError) throw insertError;
       }
 
-      setIsSuccess(true); 
+      setIsSuccess(true);
       setNoti({ show: true, type: 'success', title: 'สำเร็จ', msg: 'สมัครสมาชิกเรียบร้อย' });
       setTimeout(() => router.push('/auth/login'), 2000);
 
     } catch (err: any) {
       setNoti({ show: true, type: 'error', title: 'ผิดพลาด', msg: err.message });
-      setLoading(false); 
+      setLoading(false);
     }
   };
 
@@ -87,19 +87,18 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] dark:bg-slate-950 flex items-center justify-center px-6 py-20 font-sans relative overflow-hidden selection:bg-emerald-200 dark:selection:bg-emerald-900/50 transition-colors duration-500">
-      
+
       {/* Premium Background Glow */}
       <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-emerald-300/20 dark:bg-emerald-900/20 blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-teal-300/20 dark:bg-teal-900/20 blur-[120px] pointer-events-none" />
 
       {(loading || isSuccess) && <div className="fixed inset-0 z-[100] cursor-wait" />}
 
-      <motion.div initial="hidden" animate="visible" variants={fadeUp} className={`w-full max-w-[480px] relative z-10 transition-opacity duration-300 ${(loading || isSuccess) ? 'opacity-60' : 'opacity-100'}`}>
+      <motion.div initial="hidden" animate="visible" variants={fadeUp} className={`w-full max-w-[480px] relative z-10 mt-20 transition-opacity duration-300 ${(loading || isSuccess) ? 'opacity-60' : 'opacity-100'}`}>
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl p-10 md:p-12 rounded-[40px] shadow-[0_20px_40px_rgba(0,0,0,0.04)] dark:shadow-none border border-white/60 dark:border-slate-800">
-          
+
           <div className="text-center mb-10">
             <h1 className="text-3xl font-black text-slate-950 dark:text-white tracking-tight mb-2">Create Account</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">เปลี่ยนขยะให้เป็นทุนกับ WasteBid</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -112,12 +111,12 @@ export default function RegisterPage() {
             ].map((field) => (
               <div key={field.id} className="relative group">
                 <field.icon className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" size={18} />
-                <input 
+                <input
                   name={field.id} id={field.id}
                   type={field.type} required placeholder={field.placeholder} disabled={loading || isSuccess}
                   className="w-full bg-slate-50/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-6 py-4 outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-emerald-500 dark:focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50 dark:focus:ring-emerald-900/30 transition-all font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   onChange={(e) => {
-                    setFormData({...formData, [field.id]: e.target.value});
+                    setFormData({ ...formData, [field.id]: e.target.value });
                     e.target.setCustomValidity("");
                   }}
                 />
@@ -131,10 +130,9 @@ export default function RegisterPage() {
                 {['bidder', 'owner'].map((r) => (
                   <button
                     key={r} type="button" disabled={loading || isSuccess}
-                    onClick={() => setFormData({...formData, role: r})}
-                    className={`flex-1 py-3 rounded-[16px] text-xs font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 ${
-                      formData.role === r ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-md dark:shadow-none border border-slate-100 dark:border-slate-700' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                    onClick={() => setFormData({ ...formData, role: r })}
+                    className={`flex-1 py-3 rounded-[16px] text-xs font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 ${formData.role === r ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-md dark:shadow-none border border-slate-100 dark:border-slate-700' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
                   >
                     {formData.role === r && <CheckCircle2 size={14} className="text-emerald-500" />}
                     {r === 'bidder' ? 'Bid & Buy' : 'Sell Materials'}
@@ -157,9 +155,9 @@ export default function RegisterPage() {
       {/* Confirmation Modal */}
       {showConfirm && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95, y: 10 }} 
-            animate={{ opacity: 1, scale: 1, y: 0 }} 
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
             className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 rounded-[32px] p-8 max-w-sm w-full shadow-2xl relative overflow-hidden"
           >
             <div className="w-16 h-16 bg-emerald-100/50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mx-auto mb-6 text-emerald-600 dark:text-emerald-400">
@@ -171,17 +169,17 @@ export default function RegisterPage() {
             <p className="text-sm text-center text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
               {formData.role ? (
                 <>
-                  คุณต้องการสร้างบัญชีในรูปแบบ<br/>
+                  คุณต้องการสร้างบัญชีในรูปแบบ<br />
                   <span className="font-bold text-emerald-600 dark:text-emerald-400 text-base mt-1 block">
                     {formData.role === 'bidder' ? 'Bid & Buy' : 'Sell Materials'}
                   </span>
                 </>
               ) : (
-                <span className="text-rose-500 font-medium">คุณยังไม่ได้เลือกวัตถุประสงค์การใช้งาน (I Want to:)<br/>กรุณากลับไปเลือกก่อน</span>
+                <span className="text-rose-500 font-medium">คุณยังไม่ได้เลือกวัตถุประสงค์การใช้งาน (I Want to:)<br />กรุณากลับไปเลือกก่อน</span>
               )}
             </p>
             <div className="flex gap-3">
-              <button 
+              <button
                 type="button"
                 onClick={() => setShowConfirm(false)}
                 className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.98] transition-all"
@@ -189,7 +187,7 @@ export default function RegisterPage() {
                 {formData.role ? 'ยกเลิก' : 'กลับไปเลือก'}
               </button>
               {formData.role && (
-                <button 
+                <button
                   type="button"
                   onClick={handleConfirmSubmit}
                   className="flex-1 py-3.5 rounded-2xl font-bold text-sm text-white dark:text-slate-900 bg-slate-950 dark:bg-emerald-600 hover:bg-emerald-600 dark:hover:bg-emerald-500 active:scale-[0.98] transition-all shadow-lg shadow-slate-900/10 dark:shadow-none"
@@ -202,7 +200,7 @@ export default function RegisterPage() {
         </div>
       )}
 
-      <Notification isVisible={noti.show} onClose={() => setNoti({...noti, show: false})} type={noti.type} title={noti.title} message={noti.msg} />
+      <Notification isVisible={noti.show} onClose={() => setNoti({ ...noti, show: false })} type={noti.type} title={noti.title} message={noti.msg} />
     </div>
   );
 }

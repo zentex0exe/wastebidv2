@@ -59,19 +59,19 @@ export default function WalletPage() {
         if (bankInfo.accNo.length < 10) return showAlert({ title: 'เลขบัญชีไม่ถูกต้อง', message: 'กรุณากรอกเลขบัญชีให้ครบถ้วน (อย่างน้อย 10 หลัก)', type: 'error' });
         const numAmount = parseFloat(amount);
         if (!numAmount || numAmount <= 0) return showAlert({ title: 'จำนวนเงินไม่ถูกต้อง', message: 'กรุณากรอกจำนวนเงินที่ถูกต้อง', type: 'error' });
-        
+
         setModalStep(showModal === 'deposit' ? 'qr' : 'otp');
     };
 
     const executeTransaction = async () => {
         setModalStep('processing');
-        
+
         // Mock secure gateway delay
         await new Promise(resolve => setTimeout(resolve, 2500));
 
         const numAmount = parseFloat(amount);
         const rpcName = showModal === 'deposit' ? 'deposit_funds' : 'withdraw_funds';
-        const description = showModal === 'deposit' 
+        const description = showModal === 'deposit'
             ? `Deposit via ${bankInfo.name} (${bankInfo.accNo})`
             : `Withdrawal to ${bankInfo.name} (${bankInfo.accNo})`;
 
@@ -92,67 +92,47 @@ export default function WalletPage() {
     if (!user) return null;
 
     return (
-        <div className="bg-[#0B0F19] min-h-screen font-sans pb-32 pt-24 px-6 md:px-12 relative overflow-hidden text-slate-200">
-            {/* Dynamic Background Orbs */}
-            <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none" />
-            <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[150px] pointer-events-none" />
-
-            <main className="max-w-5xl mx-auto relative z-10">
-                <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
-                    <div className="flex items-center gap-6">
-                        <motion.button 
-                            whileHover={{ scale: 1.05 }} 
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => window.history.back()}
-                            className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors"
-                        >
-                            <ArrowLeft size={20} className="text-white" />
-                        </motion.button>
-                        <div>
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 mb-1">Financial Center</p>
-                            <h1 className="text-4xl md:text-5xl font-black text-white tracking-tighter">My Wallet</h1>
+        <div className="bg-[#FAFAFA] dark:bg-slate-950 min-h-screen font-sans pt-42 pb-40 px-6 md:px-12 transition-colors duration-500 relative overflow-hidden">
+            <main className="max-w-6xl mx-auto relative z-10">
+                <header className="flex flex-col md:flex-row md:items-end justify-between gap-12 mb-12">
+                    <div className="flex flex-col items-start gap-8">
+                        <div className="space-y-4">
+                            <h1 className="text-5xl md:text-7xl font-black text-slate-950 dark:text-white tracking-tighter uppercase">
+                                My <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-500">Wallet</span>
+                            </h1>
                         </div>
-                    </div>
-                    <div className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 rounded-full border border-emerald-500/20 shadow-sm backdrop-blur-md">
-                        <ShieldCheck size={16} className="text-emerald-400" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Secured by WasteBid</span>
                     </div>
                 </header>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-13">
                     {/* The Digital Card */}
                     <div className="lg:col-span-7 perspective-1000">
-                        <motion.div 
-                            initial={{ rotateX: 20, rotateY: -10, opacity: 0 }}
+                        <motion.div
+                            initial={{ rotateX: 10, rotateY: -5, opacity: 0 }}
                             animate={{ rotateX: 0, rotateY: 0, opacity: 1 }}
-                            transition={{ duration: 0.8, ease: "easeOut" }}
-                            className="w-full aspect-[1.6/1] rounded-[32px] p-8 relative overflow-hidden shadow-2xl shadow-emerald-500/20 border border-white/20 bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-2xl flex flex-col justify-between group"
+                            transition={{ duration: 0.8 }}
+                            className="w-full aspect-[1.7/1.1] rounded-[40px] p-10 relative overflow-hidden shadow-2xl shadow-emerald-900/10 dark:shadow-emerald-500/20 border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 backdrop-blur-2xl flex flex-col justify-between group"
                         >
-                            {/* Card Shines */}
-                            <div className="absolute inset-0 bg-gradient-to-tr from-white/5 via-transparent to-white/10 pointer-events-none" />
-                            <div className="absolute -top-[50%] -left-[50%] w-[200%] h-[200%] bg-gradient-to-br from-white/10 to-transparent rotate-45 transform group-hover:translate-x-[50%] transition-transform duration-1000 pointer-events-none" />
-                            
+                            <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/5 via-transparent to-blue-500/5 pointer-events-none" />
+                            <div className="absolute -top-[50%] -left-[50%] w-[200%] h-[200%] bg-gradient-to-br from-emerald-500/10 to-transparent rotate-45 transform group-hover:translate-x-[50%] transition-transform duration-1000 pointer-events-none" />
+
                             <div className="relative z-10 flex justify-between items-start">
-                                <div className="space-y-1">
-                                    <p className="text-slate-400 font-bold text-[10px] uppercase tracking-widest">Available Balance</p>
-                                    <h2 className="text-5xl md:text-6xl font-black tracking-tighter tabular-nums text-white drop-shadow-md">
+                                <div className="space-y-2">
+                                    <p className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-widest">Available Balance</p>
+                                    <h2 className="text-5xl md:text-7xl font-black tracking-tight tabular-nums text-slate-950 dark:text-white">
                                         ฿{wallet?.balance?.toLocaleString() || '0'}
                                     </h2>
-                                </div>
-                                <div className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
-                                    <Zap size={24} className="text-emerald-400" fill="currentColor" />
                                 </div>
                             </div>
 
                             <div className="relative z-10 flex justify-between items-end">
                                 <div>
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">Card Holder</p>
-                                    <p className="text-lg font-black tracking-widest text-white uppercase">{user.username}</p>
+                                    <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">Card Holder</p>
+                                    <p className="text-xl font-black tracking-tight text-slate-950 dark:text-white uppercase">{user.username}</p>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">Status</p>
-                                    <div className="px-3 py-1 bg-emerald-500/20 rounded-full border border-emerald-500/30">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Verified</p>
+                                    <div className="px-4 py-2 bg-emerald-50 dark:bg-emerald-500/10 rounded-full border border-emerald-100 dark:border-emerald-500/20">
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Verified Account</p>
                                     </div>
                                 </div>
                             </div>
@@ -161,25 +141,22 @@ export default function WalletPage() {
 
                     {/* Held Funds & Actions */}
                     <div className="lg:col-span-5 flex flex-col gap-6">
-                        <motion.div 
+                        <motion.div
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.2 }}
-                            className="bg-white/5 backdrop-blur-xl rounded-[32px] p-8 border border-white/10 relative overflow-hidden flex-1 flex flex-col justify-center"
+                            className="bg-white dark:bg-slate-900/50 backdrop-blur-xl rounded-[40px] p-10 border border-slate-100 dark:border-white/5 flex-1 flex flex-col justify-center shadow-sm"
                         >
-                            <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-                                <LockIcon className="w-24 h-24 text-white -rotate-12 translate-x-4 -translate-y-4" />
-                            </div>
                             <div className="relative z-10">
-                                <div className="flex items-center gap-2 mb-2">
-                                    <p className="text-slate-400 font-bold text-[10px] uppercase tracking-widest">Held Funds</p>
-                                    <Info size={14} className="text-slate-500" />
+                                <div className="flex items-center gap-2 mb-3">
+                                    <p className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-widest">Held Funds</p>
+                                    <Info size={16} className="text-slate-400" />
                                 </div>
-                                <h3 className="text-4xl font-black text-white tabular-nums mb-3">
+                                <h3 className="text-5xl font-black text-slate-950 dark:text-white tabular-nums mb-4 tracking-tight">
                                     ฿{wallet?.held_balance?.toLocaleString() || '0'}
                                 </h3>
-                                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest leading-relaxed max-w-[80%]">
-                                    Locked for active bids and escrow payouts.
+                                <p className="text-[11px] text-slate-500 font-medium uppercase tracking-widest leading-relaxed">
+                                    Locked for active bids and escrow.
                                 </p>
                             </div>
                         </motion.div>
@@ -187,32 +164,33 @@ export default function WalletPage() {
                         <div className="grid grid-cols-2 gap-4">
                             {user.role === 'bidder' && (
                                 <motion.button
-                                    whileHover={{ scale: 1.02, y: -2 }}
-                                    whileTap={{ scale: 0.98 }}
+                                    whileHover={{ scale: 1.05, y: -4 }}
+                                    whileTap={{ scale: 0.95 }}
                                     onClick={() => setShowModal('deposit')}
-                                    className="bg-gradient-to-br from-emerald-500 to-teal-600 p-6 rounded-[24px] shadow-lg shadow-emerald-500/20 flex flex-col items-start gap-4 text-left group border border-emerald-400/30"
+                                    className="bg-gradient-to-br from-emerald-500 to-teal-600 p-8 rounded-[32px] shadow-2xl shadow-emerald-500/40 flex flex-col items-start gap-6 text-left group border border-white/20 transition-all relative overflow-hidden"
                                 >
-                                    <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center text-white backdrop-blur-sm">
-                                        <Plus size={20} strokeWidth={2.5} />
+                                    <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                                    <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-white backdrop-blur-md shadow-inner">
+                                        <Plus size={28} strokeWidth={3} />
                                     </div>
-                                    <div>
-                                        <span className="block font-black text-lg text-white mb-0.5 tracking-tight">Deposit</span>
-                                        <span className="text-[9px] font-bold text-emerald-100 uppercase tracking-widest">Add Funds</span>
+                                    <div className="relative z-10">
+                                        <span className="block font-black text-2xl text-white mb-1 tracking-tight uppercase">Deposit</span>
+                                        <span className="text-[11px] font-bold text-emerald-100/80 uppercase tracking-widest">Add Funds to Wallet</span>
                                     </div>
                                 </motion.button>
                             )}
                             <motion.button
-                                whileHover={{ scale: 1.02, y: -2 }}
-                                whileTap={{ scale: 0.98 }}
+                                whileHover={{ scale: 1.05, y: -4 }}
+                                whileTap={{ scale: 0.95 }}
                                 onClick={() => setShowModal('withdraw')}
-                                className={`bg-white/5 backdrop-blur-xl p-6 rounded-[24px] border border-white/10 hover:bg-white/10 transition-colors flex flex-col items-start gap-4 text-left group ${user.role === 'owner' ? 'col-span-2' : ''}`}
+                                className={`bg-white dark:bg-slate-900 backdrop-blur-xl p-8 rounded-[32px] border border-slate-200 dark:border-white/10 hover:border-emerald-500/50 transition-all shadow-xl shadow-slate-200/50 dark:shadow-none flex flex-col items-start gap-6 text-left group ${user.role === 'owner' ? 'col-span-2' : ''}`}
                             >
-                                <div className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center text-white backdrop-blur-sm">
-                                    <ArrowUpRight size={20} strokeWidth={2.5} />
+                                <div className="w-14 h-14 bg-slate-100 dark:bg-white/10 rounded-2xl flex items-center justify-center text-slate-600 dark:text-white backdrop-blur-sm">
+                                    <ArrowUpRight size={28} strokeWidth={3} />
                                 </div>
                                 <div>
-                                    <span className="block font-black text-lg text-white mb-0.5 tracking-tight">Withdraw</span>
-                                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Transfer Out</span>
+                                    <span className="block font-black text-2xl text-slate-950 dark:text-white mb-1 tracking-tight uppercase">Withdraw</span>
+                                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Transfer Out</span>
                                 </div>
                             </motion.button>
                         </div>
@@ -220,42 +198,44 @@ export default function WalletPage() {
                 </div>
 
                 {/* Transaction History */}
-                <motion.div 
+                <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="bg-white/5 backdrop-blur-xl rounded-[40px] border border-white/10 overflow-hidden"
+                    className="bg-white dark:bg-slate-900 rounded-[48px] border border-slate-100 dark:border-white/5 overflow-hidden shadow-sm"
                 >
-                    <div className="p-8 md:px-10 border-b border-white/5 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <History size={20} className="text-emerald-400" />
-                            <h3 className="font-black text-white text-[10px] uppercase tracking-widest">Recent Activity</h3>
+                    <div className="p-10 md:px-14 border-b border-slate-50 dark:border-white/5 flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <History size={24} className="text-emerald-500" />
+                            <h3 className="font-black text-slate-950 dark:text-white text-[11px] uppercase tracking-[0.2em]">Recent Activity</h3>
                         </div>
                     </div>
-                    <div className="divide-y divide-white/5">
+                    <div className="divide-y divide-slate-50 dark:divide-white/5">
                         {transactions.length > 0 ? transactions.map(t => (
-                            <div key={t.id} className="p-6 md:px-10 flex flex-col md:flex-row md:justify-between md:items-center gap-4 hover:bg-white/5 transition-colors group">
-                                <div className="flex items-center gap-5">
-                                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${t.amount > 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-slate-400'}`}>
-                                        {t.amount > 0 ? <ArrowDownRight size={20} /> : <ArrowUpRight size={20} />}
+                            <div key={t.id} className="p-8 md:px-14 flex flex-col md:flex-row md:justify-between md:items-center gap-6 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors group">
+                                <div className="flex items-center gap-6">
+                                    <div className={`w-14 h-14 rounded-[20px] flex items-center justify-center shrink-0 shadow-sm ${t.amount > 0 ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-slate-50 dark:bg-white/10 text-slate-500 dark:text-slate-400'}`}>
+                                        {t.amount > 0 ? <ArrowDownRight size={24} /> : <ArrowUpRight size={24} />}
                                     </div>
                                     <div>
-                                        <p className="font-bold text-white text-base mb-1 tracking-tight">{t.description}</p>
-                                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
+                                        <p className="font-extrabold text-slate-950 dark:text-white text-lg mb-1 tracking-tight leading-none">{t.description}</p>
+                                        <p className="text-[11px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">
                                             {new Date(t.created_at).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                         </p>
                                     </div>
                                 </div>
                                 <div className="text-left md:text-right">
-                                    <p className={`text-xl font-black tabular-nums tracking-tighter ${t.amount > 0 ? 'text-emerald-400' : 'text-white'}`}>
+                                    <p className={`text-2xl font-black tabular-nums tracking-tighter ${t.amount > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-950 dark:text-white'}`}>
                                         {t.amount > 0 ? '+' : ''}฿{Math.abs(t.amount).toLocaleString()}
                                     </p>
                                 </div>
                             </div>
                         )) : (
-                            <div className="py-24 flex flex-col items-center justify-center opacity-50">
-                                <Banknote size={48} className="mb-4 text-slate-600" />
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">No transactions yet</p>
+                            <div className="py-32 flex flex-col items-center justify-center opacity-50">
+                                <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-6">
+                                    <Banknote size={40} className="text-slate-300 dark:text-slate-600" />
+                                </div>
+                                <p className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">No transactions yet</p>
                             </div>
                         )}
                     </div>
@@ -363,10 +343,10 @@ export default function WalletPage() {
                                             <p className="font-black text-xl text-white">Enter OTP Code</p>
                                             <p className="text-xs font-medium text-slate-400 mt-2">Sent to your registered device</p>
                                         </div>
-                                        <Input 
-                                            placeholder="Try: 123456" 
-                                            value={otpCode} 
-                                            onChange={e => setOtpCode(e.target.value)} 
+                                        <Input
+                                            placeholder="Try: 123456"
+                                            value={otpCode}
+                                            onChange={e => setOtpCode(e.target.value)}
                                             className="text-center font-black tracking-[0.5em] text-2xl bg-slate-800 text-white border-slate-700"
                                             maxLength={6}
                                         />
@@ -413,10 +393,10 @@ export default function WalletPage() {
 }
 
 function LockIcon(props: any) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-    </svg>
-  );
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...props}>
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+    );
 }

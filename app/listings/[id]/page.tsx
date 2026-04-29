@@ -4,7 +4,7 @@ import Link from 'next/link';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, Loader2, Minus, Plus, Wallet, ChevronLeft, Activity, Phone, Mail, Zap, ShieldCheck, Timer, ArrowRight, XCircle } from 'lucide-react';
+import { MapPin, Loader2, Minus, Plus, Wallet, ChevronLeft, Activity, Phone, Mail, Zap, ShieldCheck, Timer, ArrowRight, XCircle, Scale } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/app/components/ui/Button';
 import { Card } from '@/app/components/ui/Card';
@@ -70,7 +70,7 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
     // Auto-resolve auction when time expires
     useEffect(() => {
         if (!item || item.status !== 'open') return;
-        
+
         const hasEnded = new Date(item.end_time).getTime() <= currentTime.getTime();
         if (hasEnded && !resolvingRef.current) {
             resolvingRef.current = true;
@@ -86,14 +86,14 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
     const handleBuyNow = async () => {
         if (!currentUser) return showAlert({ title: "แจ้งเตือน", message: "Please login to buy items", type: 'error' });
         if (currentUser.role !== 'bidder') return showAlert({ title: "แจ้งเตือน", message: "Only Bidder accounts can buy items", type: 'error' });
-        
+
         showConfirm({
             title: "ยืนยันการซื้อ",
             message: `ยืนยันการซื้อสินค้าในราคา ฿${Number(item?.buy_it_now_price).toLocaleString()} ใช่หรือไม่?`,
             confirmText: "ซื้อสินค้า",
             onConfirm: async () => {
                 const { error } = await supabase.rpc('buy_now', { arg_listing_id: item.id });
-                
+
                 if (error) {
                     showAlert({ title: "เกิดข้อผิดพลาด", message: error.message, type: 'error' });
                 } else {
@@ -116,7 +116,7 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
         if (!currentUser) return showAlert({ title: "แจ้งเตือน", message: "Please login to place bids", type: 'error' });
         if (currentUser.role !== 'bidder') return showAlert({ title: "แจ้งเตือน", message: "Only Bidder accounts can participate in auctions", type: 'error' });
         if (bidAmount <= item.current_price) return showAlert({ title: "แจ้งเตือน", message: "Bid must be higher than current price", type: 'error' });
-        
+
         showConfirm({
             title: "ยืนยันการประมูล",
             message: `คุณจะลงประมูลในราคา ฿${Number(bidAmount).toLocaleString()} จริงใช่ไหม?`,
@@ -185,6 +185,69 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
         return `${h}:${m}:${s}`;
     };
 
+    const renderDescription = (text: string) => {
+        if (!text) return null;
+        const lines = text.split('\n').map(l => l.trim()).filter(l => l !== '');
+
+        // Find general description lines (those that aren't weight or contact info)
+        const weightLine = lines.find(l => l.includes('น้ำหนักประเมิน:'));
+        const contactLines = lines.slice(lines.findIndex(l => l === 'ข้อมูลติดต่อ'));
+        const descriptionLines = lines.filter(l =>
+            !l.includes('น้ำหนักประเมิน:') &&
+            l !== 'ข้อมูลติดต่อ' &&
+            !contactLines.includes(l)
+        );
+
+        return (
+            <div className="space-y-8">
+                {/* 1. Weight Badge */}
+                {weightLine && (
+                    <div className="inline-flex items-center gap-4 px-6 py-3 bg-white dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-white/5 shadow-sm">
+                        <span className="text-slate-900 dark:text-white font-medium text-lg tracking-tight">
+                            {weightLine.replace('น้ำหนักประเมิน:', 'น้ำหนัก :')}
+                        </span>
+                    </div>
+                )}
+
+                {/* 2. General Description */}
+                {descriptionLines.length > 0 && (
+                    <div className="space-y-4">
+                        <h4 className="text-[16px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-500 flex items-center gap-3">
+                            <div className="w-1.5 h-1.5 bg-slate-400 rounded-full" />
+                            Description
+                        </h4>
+                        <div className="items-center gap-4 px-6 py-3 bg-white dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-white/5 shadow-sm">
+                            <div className="space-y-4">
+                                {descriptionLines.map((line, i) => (
+                                    <p key={i} className="text-slate-900 dark:text-white font-medium text-xl tracking-tight">
+                                        {line}
+                                    </p>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 3. Contact Section */}
+                {contactLines.length > 0 && (
+                    <div className="space-y-4">
+                        <h4 className="text-[16px] font-black uppercase tracking-[0.3em] text-slate-400 dark:text-slate-500 flex items-center gap-3">
+                            <div className="w-1.5 h-1.5 bg-slate-400 rounded-full" />
+                            Contact
+                        </h4>
+                        <div className="grid grid-cols-1 gap-4">
+                            {contactLines.filter(l => l !== 'ข้อมูลติดต่อ').map((line, i) => (
+                                <div key={i} className="items-center gap-4 px-6 py-3 bg-white dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-white/5 shadow-sm">
+                                    <p className="text-slate-950 dark:text-white font-medium text-xl tracking-tight">{line}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     return (
         <div className="bg-[#FAFAFA] dark:bg-slate-950 min-h-screen font-sans pb-32 pt-32 px-6 lg:px-12 transition-colors duration-500">
             <main className="max-w-7xl mx-auto">
@@ -213,11 +276,22 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
 
                         <div className="px-4">
                             <h1 className="text-4xl md:text-5xl font-black text-slate-950 dark:text-white tracking-tighter leading-tight mb-6">{item?.title}</h1>
-                            <div className="flex flex-wrap items-center gap-4 text-slate-500 dark:text-slate-400 font-bold text-[10px] uppercase tracking-widest mb-8">
-                                <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 px-4 py-2 rounded-full shadow-sm"><MapPin size={14} className="text-emerald-500" />{item?.location}</div>
-                                <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 px-4 py-2 rounded-full shadow-sm"><Activity size={14} className="text-emerald-500" />{bidLogs.length} Bids Total</div>
+                            <div className="flex flex-wrap items-center gap-4 mb-8">
+                                <a
+                                    href={`https://www.google.com/maps/search/?api=1&query=${item?.lat},${item?.lng}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-6 py-3 rounded-2xl shadow-sm group hover:border-emerald-500/50 hover:shadow-md transition-all cursor-pointer"
+                                >
+                                    <div className="w-8 h-8 bg-emerald-50 dark:bg-emerald-500/10 rounded-lg flex items-center justify-center text-emerald-500 group-hover:scale-110 transition-transform">
+                                        <MapPin size={18} />
+                                    </div>
+                                    <span className="text-sm font-bold text-slate-700 dark:text-slate-300 group-hover:text-emerald-500 transition-colors">{item?.location}</span>
+                                </a>
                             </div>
-                            <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-lg mb-10 font-medium whitespace-pre-wrap">{item?.description}</p>
+                            <div className="mb-10">
+                                {renderDescription(item?.description)}
+                            </div>
 
                             <Card className="flex items-center justify-between p-6">
                                 <div className="flex items-center gap-4">
@@ -230,15 +304,11 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
                                         <p className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Verified Seller</p>
                                     </div>
                                 </div>
-                                <div className="flex gap-2">
-                                    <button className="p-4 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-500 hover:text-white dark:hover:bg-emerald-600 text-slate-600 dark:text-slate-400 rounded-2xl transition-all duration-300 shadow-sm"><Phone size={20} /></button>
-                                    <button className="p-4 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-500 hover:text-white dark:hover:bg-emerald-600 text-slate-600 dark:text-slate-400 rounded-2xl transition-all duration-300 shadow-sm"><Mail size={20} /></button>
-                                </div>
                             </Card>
                         </div>
                     </div>
 
-                    <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-32">
+                    <div className="lg:col-span-5 space-y-8">
                         {canBuyNow && currentUser?.id !== item?.owner_id && (
                             <motion.button onClick={handleBuyNow} className="w-full relative overflow-hidden group rounded-[32px] bg-gradient-to-r from-amber-400 to-orange-500 p-1 shadow-lg shadow-orange-500/20">
                                 <div className="bg-white dark:bg-slate-900 rounded-[28px] p-6 flex items-center justify-between group-hover:bg-amber-50/50 dark:group-hover:bg-amber-900/10 transition-colors">
@@ -281,9 +351,6 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
                                         <Button onClick={handlePlaceBid} loading={bidding} size="lg" variant="emerald" className="w-full text-base py-8 rounded-[32px]">
                                             Place Bid Now
                                         </Button>
-                                        <div className="flex justify-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                                            <Wallet size={14} className="text-emerald-500" /> Balance: <span className="text-white">฿{userWallet?.balance?.toLocaleString() || 0}</span>
-                                        </div>
                                     </div>
                                 ) : isAuctionActive && currentUser?.id === item?.owner_id ? (
                                     <div className="space-y-6">
@@ -312,7 +379,7 @@ export default function AuctionDetailPage({ params }: { params: Promise<{ id: st
 
                         <Card className="p-8">
                             <h3 className="font-black text-slate-900 dark:text-white text-xs uppercase tracking-widest mb-6 flex items-center gap-2"><Activity size={18} className="text-emerald-500" /> Bidding History</h3>
-                            <div className="space-y-4 max-h-[300px] overflow-y-auto no-scrollbar pr-2">
+                            <div className="space-y-4 max-h-[570px] overflow-y-auto no-scrollbar pr-2">
                                 <AnimatePresence mode='popLayout'>
                                     {bidLogs.length > 0 ? bidLogs.map((log, i) => (
                                         <motion.div key={log.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className={`flex items-center gap-4 p-4 rounded-2xl ${i === 0 ? 'bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/50' : 'bg-slate-50 dark:bg-slate-800'}`}>
